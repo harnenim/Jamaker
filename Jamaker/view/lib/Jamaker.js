@@ -555,7 +555,7 @@ Tab.refreshScroll = function(aBody) {
 // 선택된 홀드 스타일에 따른 ASS 태그 자동완성 기본값 설정
 function refreshAutoCompleteForAss() {
 	const hold = SmiEditor.selected;
-	if (!hold) return;
+	if (!hold || hold.assEditor) return;
 	
 	let playResX = hold.owner.area.querySelector("div.tab-ass-appends input.inputPlayResX").value;
 	let playResY = hold.owner.area.querySelector("div.tab-ass-appends input.inputPlayResY").value;

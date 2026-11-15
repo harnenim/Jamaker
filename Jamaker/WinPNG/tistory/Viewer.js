@@ -31,6 +31,8 @@ URL.reset = function(blob) {
 	return this.from(blob);
 }
 
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.userAgentData && navigator.userAgentData.mobile);
+
 let winPNG;
 let inputUrl;
 let ivTarget;
@@ -163,10 +165,14 @@ async function convert(i) {
 		const assFile = new File([new Blob(["\uFEFF" + assText], { type: "text/plain;charset=utf-8" })], toConvert.filename);
 		const assUrl = URL.from(assFile);
 		toConvert.a.setAttribute("data-ass", assUrl);
-		try {
-			// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
-			toConvert.subA.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
-		} catch (e) {
+		if (isMobile) {
+			try {
+				// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
+				toConvert.subA.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
+			} catch (e) {
+				toConvert.subA.href = assUrl;
+			}
+		} else {
 			toConvert.subA.href = assUrl;
 		}
 		toConvert.subA.classList.remove("processing");
@@ -378,10 +384,12 @@ async function addFile(cont) {
 			break;
 		}
 		case "ass":
-			try {
-				// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
-				a.href = `data:application/x-download;base64,${new Uint8Array(await file.arrayBuffer()).toBase64()}`;
-			} catch (e) { }
+			if (isMobile) {
+				try {
+					// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
+					a.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
+				} catch (e) { }
+			}
 		case "srt":
 		case "txt":
 		case "xml":
