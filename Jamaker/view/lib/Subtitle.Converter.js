@@ -4232,7 +4232,7 @@ AssFile.getDefaultPos = function(style, playResX=1920, playResY=1080, an=0) {
 			pos.push(style.MarginL);
 			break;
 		case 2: // 가운데
-			pos.push(playResX / 2);
+			pos.push((playResX + style.MarginL - style.MarginR) / 2);
 			break;
 		case 0: // 오른쪽
 			pos.push(playResX - style.MarginR);
