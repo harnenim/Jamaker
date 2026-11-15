@@ -5119,6 +5119,7 @@ AssFile.prototype.automation = async function(styleName, script) {
 		}
 	});
 	const style = this.getStyle(styleName) ?? Subtitle.DefaultStyle;
+	delete style.origin; // 자동화는 마지막 단계이므로, 불필요한 잔여 DOM 객체 있었으면 삭제
 	await callWorker({ func: "setStyle", values: [style] });
 	const events = [];
 	
