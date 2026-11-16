@@ -2652,68 +2652,14 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 			}
 		}
 		
-		const defaultPos = {};
+		const defaultPoss = {};
 		function getDefaultPos(styleName, an=0) {
-			let defPos = defaultPos[styleName];
+			let defPos = defaultPoss[styleName];
 			if (an) {
-				defPos = { x: playResX / 2, y: playResY / 2 };
-				const style = assFile.getStyle(styleName);
-				if (style) {
-					switch (an % 3) {
-						case 1: {
-							defPos.x = style.MarginL;
-							break;
-						}
-						case 2: {
-							defPos.x = (style.MarginR + playResX - style.MarginR) / 2;
-							break;
-						}
-						case 0: {
-							defPos.x = playResX - style.MarginR;
-							break;
-						}
-					}
-					switch (Math.floor((an - 1) / 3)) {
-						case 2: {
-							defPos.y = style.MarginV;
-							break;
-						}
-						case 0: {
-							defPos.y = playResY - style.MarginV;
-							break;
-						}
-					}
-				}
+				defPos = AssFile.getDefaultPos(assFile.getStyle(styleName), playResX, playResY, an);
 			} else {
 				if (!defPos) {
-					defaultPos[styleName] = defPos = { x: playResX / 2, y: playResY / 2 };
-					const style = assFile.getStyle(styleName);
-					if (style) {
-						switch (style.Alignment % 3) {
-							case 1: {
-								defPos.x = style.MarginL;
-								break;
-							}
-							case 2: {
-								defPos.x = (style.MarginR + playResX - style.MarginR) / 2;
-								break;
-							}
-							case 0: {
-								defPos.x = playResX - style.MarginR;
-								break;
-							}
-						}
-						switch (Math.floor((style.Alignment - 1) / 3)) {
-							case 2: {
-								defPos.y = style.MarginV;
-								break;
-							}
-							case 0: {
-								defPos.y = playResY - style.MarginV;
-								break;
-							}
-						}
-					}
+					defaultPoss[styleName] = defPos = AssFile.getDefaultPos(assFile.getStyle(styleName), playResX, playResY);
 				}
 			}
 			return defPos;
@@ -4226,27 +4172,27 @@ function reverseRotate(ox, oy, frx, fry, frz, px, py) {
 
 AssFile.getDefaultPos = function(style, playResX=1920, playResY=1080, an=0) {
 	if (!an) an = style.Alignment;
-	let pos = [];
+	let pos = { x: 0, y: 0 };
 	switch (an % 3) {
 		case 1: // 왼쪽
-			pos.push(style.MarginL);
+			pos.x = style.MarginL;
 			break;
 		case 2: // 가운데
-			pos.push((playResX + style.MarginL - style.MarginR) / 2);
+			pos.x = (playResX + style.MarginL - style.MarginR) / 2;
 			break;
 		case 0: // 오른쪽
-			pos.push(playResX - style.MarginR);
+			pos.x = playResX - style.MarginR;
 			break;
 	}
 	switch (Math.floor((an - 1) / 3)) {
 		case 0: // 아래
-			pos.push(playResY - style.MarginV);
+			pos.y = playResY - style.MarginV;
 			break;
 		case 1: // 가운데
-			pos.push(playResY / 2);
+			pos.y = playResY / 2;
 			break;
 		case 2: // 위
-			pos.push(style.MarginV);
+			pos.y = style.MarginV;
 			break;
 	}
 	return pos;
@@ -4302,7 +4248,7 @@ AssEvent.parseKaraoke = function(text, style, playResX=1920, playResY=1080) {
 						if (end > 0) {
 							const values = remains.substring(5, end).split(",");
 							if (values.length == 2 && isFinite(values[0]) && isFinite(values[1])) {
-								pos = [Number(values[0]), Number(values[1])];
+								pos = { x: Number(values[0]), y: Number(values[1]) };
 							}
 						}
 					} else if (!fad && remains.startsWith("\\fad(")) {
@@ -4427,23 +4373,23 @@ AssEvent.parseKaraoke = function(text, style, playResX=1920, playResY=1080) {
 	{	// \an7 기준으로 재계산
 		switch (an % 3) {
 			case 2: // 가운데
-				pos[0] -= div.offsetWidth / 2;
+				pos.x -= div.offsetWidth / 2;
 				break;
 			case 0: // 오른쪽
-				pos[0] -= div.offsetWidth;
+				pos.x -= div.offsetWidth;
 				break;
 		}
 		switch (Math.floor((an - 1) / 3)) {
 			case 0: // 아래
-				pos[1] -= height;
+				pos.y -= height;
 				break;
 			case 1: // 가운데
-				pos[1] -= height / 2;
+				pos.y -= height / 2;
 				break;
 		}
 	}
 	
-	return { x: pos[0], y: pos[1], fad: fad, t: t, ks: ks };
+	return { x: pos.x, y: pos.y, fad: fad, t: t, ks: ks };
 }
 function toClip(poss) {
 	const values = ["m", poss[0][0].toFixed(1), poss[0][1].toFixed(1), "l"];
@@ -4663,7 +4609,7 @@ AssFile.prototype.gradation = function() {
 				}
 				const style = this.getStyle(origin.Style);
 				const pos = AssFile.getDefaultPos(style, w, h, an);
-				const defaultPos = `\\pos(${pos[0]},${pos[1]})`;
+				const defaultPos = `\\pos(${pos.x},${pos.y})`;
 				prev += defaultPos;
 				
 				// \an 영향 없을 때만 스타일 기본 좌표 기억
