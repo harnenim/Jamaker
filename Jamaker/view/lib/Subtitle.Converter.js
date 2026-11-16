@@ -3164,9 +3164,12 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 						const frameCount = endIndex - startIndex;
 						
 						// 움직임 부드럽게 보정
+						// TODO: x, y 따로 계산할까...?
 						if (!shifts.forced) {
 							let moveGroupBegin = 0;
 							let isMoved = false;
+							let lastMove = { x: 0, y: 0 };
+							let withReverse = false;
 							let lastShift = shifts.list[0];
 							for (let si = 1; si < frameCount; si++) {
 								const shift = shifts.list[si < shifts.list.length ? si : shifts.list.length - 1];
@@ -3179,15 +3182,23 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 										// 끊으면서 이전 그룹 처리
 										if (moveGroupBegin > 0) moveGroupBegin--;
 										const prev = shifts.list.slice(0, moveGroupBegin);
-										const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin, si + 1));
+										const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin, si + 1), withReverse ? 1 : 6);
 										const next = shifts.list.slice(si + 1);
 										shifts.list = prev.concat(list).concat(next);
 									}
 									moveGroupBegin = si;
 									isMoved = false;
+									withReverse = false;
 								} else if (move) {
 									// 그룹 내에서 움직임이 있어야 실제로 처리
 									isMoved = true;
+									if (!withReverse) {
+										if ((lastMove.x * moveX < 0)
+										 || (lastMove.y * moveY < 0)) {
+											withReverse = true;
+										}
+										lastMove = { x: moveX, y: moveY };
+									}
 								}
 								lastShift = shift;
 							}
@@ -3195,7 +3206,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 								// 마지막 그룹 처리
 								if (moveGroupBegin > 0) moveGroupBegin--;
 								const prev = shifts.list.slice(0, moveGroupBegin);
-								const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin));
+								const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin), withReverse ? 1 : 6);
 								shifts.list = prev.concat(list);
 							}
 						}
@@ -4212,10 +4223,8 @@ function reverseRotate(ox, oy, frx, fry, frz, px, py) {
 }
 
 // \shifts 가우시안 커널 보정
-function gaussianSmoothPath(shifts) {
+function gaussianSmoothPath(shifts, maxRadius=6) {
 	if (shifts.length <= 2) return shifts;
-
-	const maxRadius = 6;
 	
 	return shifts.map((shift, i) => {
 		if (i == 0 || i == shifts.length - 1) {
@@ -4237,11 +4246,11 @@ function gaussianSmoothPath(shifts) {
 			smoothY += shifts[j].y * weight;
 			totalWeight += weight;
 		}
-		
-		return {
+		const smooth = {
 				x: Number((smoothX / totalWeight).toFixed(1))
 			,	y: Number((smoothY / totalWeight).toFixed(1))
 		};
+		return smooth;
 	});
 }
 
