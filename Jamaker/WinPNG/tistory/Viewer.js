@@ -1,4 +1,4 @@
-import "./Subtitle.Converter.js?261112";
+import "./Subtitle.Converter.js?261116";
 import "./jszip.min.js";
 import "./WinPNG.js?261112";
 
@@ -35,6 +35,8 @@ const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/
 
 let winPNG;
 let inputUrl;
+let zipFileName;
+let isPureZip = false;
 let ivTarget;
 let cbJamaker;
 let areaSettingZip;
@@ -89,7 +91,8 @@ input.onload = async function() {
 		});
 		toConverts = [];
 		for (let cont of parsed.containers) {
-			await addFile(cont);
+			const result = await addFile(cont);
+			toConverts.push(...result.toConverts);
 		}
 		convert(0);
 		
@@ -189,15 +192,29 @@ async function unzip(zipFile) {
 		
 		const zip = await JSZip.loadAsync(zipFile);
 		toConverts = [];
-		for (let key in zip.files) {
-			const file = zip.files[key];
+		let converted = 0;
+		
+		const paths = [];
+		for (let path in zip.files) {
+			paths.push(path);
+		}
+		paths.sort((path1, path2) => {
+			return compare(path1, path2);
+		});
+		for (let i = 0; i < paths.length; i++) {
+			const file = zip.files[paths[i]];
 			if (file.dir) continue;
 			
-			await addFile({ path: file.name, binary: await file.async("uint8array") });
+			const result = await addFile({ path: file.name, binary: await file.async("uint8array") });
+			toConverts.push(...result.toConverts);
+			if (result.converted) converted++;
 		}
 		convert(0);
 		
 		resizeViewFileList();
+		if (converted == 0) {
+			isPureZip = true;
+		}
 		
 		winPNG.classList.add("open");
 		result = true;
@@ -215,8 +232,8 @@ async function setOne(file, filename=null) {
 		viewFileList.innerHTML = "";
 		viewFileList.style.minWidth = "";
 		
-		toConverts = [];
-		await addFile({ path: filename ? filename : (file.name ? file.name : "unknown"), binary: new Uint8Array(await file.arrayBuffer()) });
+		const result = await addFile({ path: filename ? filename : (file.name ? file.name : "unknown"), binary: new Uint8Array(await file.arrayBuffer()) });
+		toConverts = result.toConverts;
 		convert(0);
 		
 		resizeViewFileList();
@@ -229,15 +246,23 @@ async function setOne(file, filename=null) {
 	winPNG.classList.remove("progress");
 }
 function resizeViewFileList() {
-	let minWidth = 0;
-	[...viewFileList.children].forEach((a) => {
-		let aWidth = 3;
-		a.childNodes.forEach((span) => {
-			aWidth += span.getBoundingClientRect().width;
+	// <li> 좌우폭 가장 넓은 것에 맞춰 모두 확장
+	let targetWidth = 0;
+	const lis = [];
+	[...viewFileList.children].forEach((li) => {
+		let liWidth = 3; // 소수점 넘치는 경우가 있어서 여유 추가
+		li.childNodes.forEach((item) => {
+			liWidth += item.getBoundingClientRect().width;
 		});
-		minWidth = Math.max(minWidth, aWidth);
+		targetWidth = Math.max(targetWidth, liWidth);
+		lis.push({ a: li.querySelector("a.file"), width: liWidth });
 	});
-	viewFileList.style.minWidth = minWidth + "px";
+	viewFileList.style.minWidth = targetWidth + "px";
+	
+	// 확장된 만큼 <a> 태그 좌우폭도 확장
+	lis.forEach((li) => {
+		li.a.style.width = `${ li.a.clientWidth + targetWidth - li.width }px`;
+	});
 }
 function compare(path1, path2) {
 	const index1 = path1.indexOf("/");
@@ -268,23 +293,26 @@ function compare(path1, path2) {
 	}
 }
 async function addFile(cont) {
+	const result = { toConverts: [], converted: false };
+	
 	const path = cont.path.split("/");
 	const filename = path[path.length - 1];
 	
-	const a = document.createElement("a");
+	const li = document.createElement("li");
 	
 	const labelDir = document.createElement("span");
+	labelDir.classList.add("dir");
 	labelDir.innerText = cont.path.substring(0, cont.path.lastIndexOf('/') + 1);
 	
-	const labelFile = document.createElement("span");
-	labelFile.className = "file";
 	const file = new File([cont.binary], filename);
+	const a = document.createElement("a");
+	a.classList.add("file");
 	a.setAttribute("data-href", a.href = URL.from(file));
-	a.download = labelFile.innerText = filename;
+	a.download = a.innerText = filename;
 	
-	a.append(labelDir);
-	a.append(labelFile);
-	viewFileList.append(a);
+	li.append(labelDir);
+	li.append(a);
+	viewFileList.append(li);
 	
 	let type = "";
 	const extIndex = filename.lastIndexOf(".") + 1;
@@ -302,12 +330,13 @@ async function addFile(cont) {
 		case "svg":
 		case "svgz":
 		case "webp":
-			a.className = (type = "image");
+			a.classList.add(type = "image");
 			break;
 		case "smi":
 		case "sami": {
 			// Jamaker 주석 제거 기능
-			let text = await file.text();
+			const orig = (await file.text()).trim();
+			let text = orig;
 			text = text.split("\n</SAMI>")[0] + "\n</SAMI>";
 			{	const parts = text.split("\n<!-- End=");
 				for (let i = 1; i < parts.length; i++) {
@@ -321,12 +350,15 @@ async function addFile(cont) {
 				}
 				text = parts.join("");
 			}
-			const clearedFile = new File([new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" })], filename);
-			const clearedUrl = URL.from(clearedFile);
-			a.setAttribute("data-cleared", clearedUrl);
-			
-			if (cbJamaker.checked) {
-				a.href = clearedUrl;
+			if (orig != text) {
+				const clearedFile = new File([new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" })], filename);
+				const clearedUrl = URL.from(clearedFile);
+				a.setAttribute("data-cleared", clearedUrl);
+				result.converted = true;
+				
+				if (cbJamaker.checked) {
+					a.href = clearedUrl;
+				}
 			}
 		}
 		case "jmk": {
@@ -359,8 +391,9 @@ async function addFile(cont) {
 					smiA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					smiA.download = smiFilename;
 					smiA.innerText = "[SMI] ";
-					labelFile.before(smiA);
-					toConverts.push({ type: "smi", a: a, subA: smiA, holds: holds, filename: smiFilename });
+					a.before(smiA);
+					result.toConverts.push({ type: "smi", a: a, subA: smiA, holds: holds, filename: smiFilename });
+					result.converted = true;
 				}
 				if (withAss) {
 					const assFilename = filename.substring(0, extIndex) + "ass";
@@ -369,8 +402,9 @@ async function addFile(cont) {
 					assA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					assA.download = assFilename;
 					assA.innerText = "[ASS] ";
-					labelFile.before(assA);
-					toConverts.push({ type: "ass", a: a, subA: assA, holds: holds, filename: assFilename });
+					a.before(assA);
+					result.toConverts.push({ type: "ass", a: a, subA: assA, holds: holds, filename: assFilename });
+					result.converted = true;
 				}
 				if (ext == "jmk" && (withSmi || withAss)) {
 					// JMK 원본 다운로드는 ZIP 다운로드에서만 제공
@@ -380,7 +414,7 @@ async function addFile(cont) {
 					areaSettingZip.style.display = "block";
 				}
 			}
-			a.className = (type = "text");
+			a.classList.add(type = "text");
 			break;
 		}
 		case "ass":
@@ -407,16 +441,18 @@ async function addFile(cont) {
 		case "bat":
 		case "sh":
 		case "log":
-			a.className = (type = "text");
+			a.classList.add(type = "text");
 			break;
 	}
 	
 	if (type) {
 		const labelPreview = document.createElement("span");
-		labelPreview.className = "preview";
+		labelPreview.classList.add("preview");
 		labelPreview.innerText = "[미리보기]";
-		a.append(labelPreview);
+		li.append(labelPreview);
 	}
+	
+	return result;
 }
 function showTargetImage(bmp) {
 	ivTarget.innerHTML = "";
@@ -443,13 +479,22 @@ function showTargetImage(bmp) {
 	bmp.canvas.style.margin = (-height / 2) + "px " + (-width / 2) + "px";
 }
 window.downloadZip = function() {
-	const as = [...document.getElementById("viewFileList").children];
-	if (!as.length) {
+	const lis = [...document.getElementById("viewFileList").children];
+	if (!lis.length) {
 		alert("PNG 파일을 열지 않았습니다.");
 		return;
 	}
 	if (toConverts.length) {
 		vAlert("파일 생성이 끝나지 않았습니다.");
+		return;
+	}
+	
+	if (isPureZip) {
+		const a = document.createElement("a");
+		a.href = inputUrl.value;
+		a.download = zipFileName ? zipFileName : ("WinPNG_" + new Date().getTime() + ".zip");
+		a.click();
+		a.remove();
 		return;
 	}
 	
@@ -461,9 +506,10 @@ window.downloadZip = function() {
 	const opt = { date: now };
 	
 	const zip = new JSZip();
-	as.forEach((a) => {
-		const spans = a.children;
-		let name = a.querySelector("span").innerText + a.querySelector("span.file").innerText;
+	lis.forEach((li) => {
+		const spans = li.children;
+		const a = li.querySelector("a.file");
+		let name = li.querySelector("span.dir").innerText + a.innerText;
 		
 		let completed = false;
 		const extIndex = name.lastIndexOf(".") + 1;
@@ -549,6 +595,7 @@ async function paste(e) {
 async function dropUrl(url) {
 	try {
 		winPNG.classList.add("progress");
+		isPureZip = false;
 		
 		let response = null;
 		try {
@@ -578,7 +625,24 @@ async function dropUrl(url) {
 				comment.append("ZIP 파일입니다.");
 				ivTarget.append(comment);
 				inputUrl.value = URL.reset(file);
-				if (!await unzip(file)) {
+				if (await unzip(file)) {
+					if (file.name) {
+						zipFileName = file.name;
+					} else {
+						const disposition = response.headers.get('Content-Disposition');
+						if (disposition) {
+							const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+							if (match && match[1]) {
+								zipFileName = decodeURIComponent(match[1]);
+							} else {
+								const match = disposition.match(/filename="?([^";]+)"?/i);
+								if (match && match[1]) {
+									zipFileName = decodeURIComponent(match[1]);
+								}
+							}
+						}
+					}
+				} else {
 					let filename = url.split('?')[0].split('/');
 					filename = decodeURIComponent(filename[filename.length - 1]);
 					comment.innerText = "단일 파일입니다.";
@@ -620,6 +684,9 @@ async function onload() {
 	document.addEventListener("paste", paste);
 	
 	function openFile(file) {
+		winPNG.classList.add("progress");
+		isPureZip = false;
+		
 		const ext = file.name.substring(file.name.length - 4);
 		switch (ext.toLowerCase()) {
 			case ".png":
@@ -634,6 +701,7 @@ async function onload() {
 				comment.append("ZIP 파일입니다.");
 				ivTarget.append(comment);
 				inputUrl.value = URL.reset(file);
+				zipFileName = file.name;
 				unzip(file);
 				break;
 			}
@@ -693,7 +761,7 @@ async function onload() {
 					
 				} else if (e.dataTransfer.items && e.dataTransfer.items.length) {
 					let urlItem = null;
-					[...e.dataTransfer.items].forEach((item) =>  {
+					[...e.dataTransfer.items].forEach((item) => {
 						if (item.kind == "string" && item.type == "text/uri-list") {
 							urlItem = item;
 						}
@@ -781,85 +849,81 @@ async function onload() {
 		addEL(viewFileList, "click", "span.preview", async (e) => {
 			e.preventDefault();
 			
-			const a = e.srcElement.parentElement;
+			const li = e.srcElement.parentElement;
+			const a = li.querySelector("a.file");
 			let url = a.href;
 			if (!url || url.startsWith("data:application/x-download;base64,")) {
 				url = a.getAttribute("data-href");
 			}
 			
 			previewContent.innerHTML = "";
-			switch (a.className) {
-				case "text": {
-					let withSelector = false;
-					const radioJmk = previewSelector.querySelector("input[value=jmk]");
-					const radioSmi = previewSelector.querySelector("input[value=smi]");
-					const radioAss = previewSelector.querySelector("input[value=ass]");
-					
-					const filename = a.querySelector(".file").innerText;
-					const extIndex = filename.lastIndexOf(".") + 1;
-					const ext = filename.substring(extIndex).toLowerCase();
-					
-					switch (ext) {
-						case "jmk": {
-							const smi = a.getAttribute("data-smi");
-							const ass = a.getAttribute("data-ass");
-							
-							if (withSelector = (smi || ass)) {
-								radioJmk.parentElement.style.display = "";
-								radioJmk.setAttribute("data-url", url);
-								if (smi) {
-									radioSmi.parentElement.style.display = "";
-									radioSmi.setAttribute("data-url", a.getAttribute("data-smi"));
-								} else {
-									radioSmi.parentElement.style.display = "none";
-								}
-								if (ass) {
-									radioAss.parentElement.style.display = "";
-									radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
-								} else {
-									radioAss.parentElement.style.display = "none";
-								}
-								radioJmk.click();
-								withSelector = true;
-							}
-							break;
-						}
-						case "smi": {
-							const ass = a.getAttribute("data-ass");
-							if (withSelector = !!ass) {
-								radioJmk.parentElement.style.display = "none";
+			if (a.classList.contains("text")) {
+				let withSelector = false;
+				const radioJmk = previewSelector.querySelector("input[value=jmk]");
+				const radioSmi = previewSelector.querySelector("input[value=smi]");
+				const radioAss = previewSelector.querySelector("input[value=ass]");
+				
+				const filename = a.innerText;
+				const extIndex = filename.lastIndexOf(".") + 1;
+				const ext = filename.substring(extIndex).toLowerCase();
+				
+				switch (ext) {
+					case "jmk": {
+						const smi = a.getAttribute("data-smi");
+						const ass = a.getAttribute("data-ass");
+						
+						if (withSelector = (smi || ass)) {
+							radioJmk.parentElement.style.display = "";
+							radioJmk.setAttribute("data-url", url);
+							if (smi) {
 								radioSmi.parentElement.style.display = "";
-								radioSmi.setAttribute("data-url", a.getAttribute("data-url"));
+								radioSmi.setAttribute("data-url", a.getAttribute("data-smi"));
+							} else {
+								radioSmi.parentElement.style.display = "none";
+							}
+							if (ass) {
 								radioAss.parentElement.style.display = "";
 								radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
-								radioSmi.click();
-								withSelector = true;
+							} else {
+								radioAss.parentElement.style.display = "none";
 							}
-							break;
+							radioJmk.click();
+							withSelector = true;
 						}
-						default: {
-							withSelector = false;
+						break;
+					}
+					case "smi": {
+						const ass = a.getAttribute("data-ass");
+						if (withSelector = !!ass) {
+							radioJmk.parentElement.style.display = "none";
+							radioSmi.parentElement.style.display = "";
+							radioSmi.setAttribute("data-url", a.getAttribute("data-href"));
+							radioAss.parentElement.style.display = "";
+							radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
+							radioSmi.click();
+							withSelector = true;
 						}
+						break;
 					}
-					if (withSelector) {
-						previewSelector.style.visibility = "visible";
-					} else {
-						previewContent.innerText = (await URL.files[url].text()).replaceAll("​", "|");
-						previewSelector.style.visibility = "hidden";
+					default: {
+						withSelector = false;
 					}
-					previewWindow.showModal();
-					previewContent.focus();
-					break;
 				}
-				case "image": {
+				if (withSelector) {
+					previewSelector.style.visibility = "visible";
+				} else {
+					previewContent.innerText = (await URL.files[url].text()).replaceAll("​", "|");
 					previewSelector.style.visibility = "hidden";
-					const img = new Image();
-					img.src = url;
-					previewContent.append(img);
-					previewWindow.showModal();
-					previewContent.focus();
-					break;
 				}
+				previewWindow.showModal();
+				previewContent.focus();
+			} else if (a.classList.contains("image")) {
+				previewSelector.style.visibility = "hidden";
+				const img = new Image();
+				img.src = url;
+				previewContent.append(img);
+				previewWindow.showModal();
+				previewContent.focus();
 			}
 			previewContent.scrollTo(0,0);
 		});
@@ -897,7 +961,8 @@ async function onload() {
 		form.addEventListener("click", (e) => {
 			if (e.target.closest("#cbJamaker")) {
 				if (cbJamaker.checked) {
-					[...viewFileList.children].forEach((a) => {
+					[...viewFileList.children].forEach((li) => {
+						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						const cleared = a.getAttribute("data-cleared");
 						if (cleared) {
@@ -905,7 +970,8 @@ async function onload() {
 						}
 					});
 				} else {
-					[...viewFileList.children].forEach((a) => {
+					[...viewFileList.children].forEach((li) => {
+						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						a.href = a.getAttribute("data-href");
 					});
@@ -948,6 +1014,13 @@ async function onload() {
 			alertLayer.style.display = "";
 			focused?.focus();
 		});
+		
+		viewFileList.addEventListener("click", (e) => {
+			const a = e.target.closest("a.file");
+			if (a && !a.href) {
+				vAlert("왼쪽의 변환 결과를 받으시기 바랍니다.");
+			}
+		});
 	}
 	
 	if (location.search.length) {
@@ -976,7 +1049,7 @@ window.addEventListener("load", () => {
 	setTimeout(() => {
 		const link = document.createElement("link");
 		link.rel = "stylesheet";
-		link.href = new URL("./Viewer.css?260721", import.meta.url).href;
+		link.href = new URL("./Viewer.css?261116", import.meta.url).href;
 		document.head.append(link);
 		
 		// 사이드바 뷰 구성

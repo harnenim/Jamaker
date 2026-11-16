@@ -11,7 +11,6 @@
 <title>WinPNG 뷰어</title>
 <script src="../view/lib/Subtitle.Converter.js" type="module"></script>
 <script src="jszip.min.js" type="module"></script>
-<script src="png-decoder.js" type="module"></script>
 <script src="WinPNG.js" type="module"></script>
 <script>
 function initialSetting() {
@@ -90,8 +89,12 @@ URL.reset = function(blob) {
 }
 </script>
 <script>
+const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.userAgentData && navigator.userAgentData.mobile);
+
 let winPNG;
 let inputUrl;
+let zipFileName;
+let isPureZip = false;
 let ivTarget;
 let cbJamaker;
 let areaSettingZip;
@@ -147,7 +150,8 @@ input.onload = async function() {
 		});
 		toConverts = [];
 		for (let cont of parsed.containers) {
-			await addFile(cont);
+			const result = await addFile(cont);
+			toConverts.push(...result.toConverts);
 		}
 		convert(0);
 		
@@ -223,10 +227,14 @@ async function convert(i) {
 		const assFile = new File([new Blob(["\uFEFF" + assText], { type: "text/plain;charset=utf-8" })], toConvert.filename);
 		const assUrl = URL.from(assFile);
 		toConvert.a.setAttribute("data-ass", assUrl);
-		try {
-			// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
-			toConvert.subA.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
-		} catch (e) {
+		if (isMobile) {
+			try {
+				// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
+				toConvert.subA.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
+			} catch (e) {
+				toConvert.subA.href = assUrl;
+			}
+		} else {
 			toConvert.subA.href = assUrl;
 		}
 		toConvert.subA.classList.remove("processing");
@@ -247,15 +255,29 @@ async function unzip(zipFile) {
 		
 		const zip = await JSZip.loadAsync(zipFile);
 		toConverts = [];
-		for (let key in zip.files) {
-			const file = zip.files[key];
+		let converted = 0;
+		
+		const paths = [];
+		for (let path in zip.files) {
+			paths.push(path);
+		}
+		paths.sort((path1, path2) => {
+			return compare(path1, path2);
+		});
+		for (let i = 0; i < paths.length; i++) {
+			const file = zip.files[paths[i]];
 			if (file.dir) continue;
 			
-			await addFile({ path: file.name, binary: await file.async("uint8array") });
+			const result = await addFile({ path: file.name, binary: await file.async("uint8array") });
+			toConverts.push(...result.toConverts);
+			if (result.converted) converted++;
 		}
 		convert(0);
 		
 		resizeViewFileList();
+		if (converted == 0) {
+			isPureZip = true;
+		}
 		
 		result = true;
 		
@@ -276,8 +298,8 @@ async function setOne(file, filename=null) {
 		viewFileList.innerHTML = "";
 		viewFileList.style.minWidth = "";
 		
-		toConverts = [];
-		await addFile({ path: filename ? filename : (file.name ? file.name : "unknown"), binary: new Uint8Array(await file.arrayBuffer()) });
+		const result = await addFile({ path: filename ? filename : (file.name ? file.name : "unknown"), binary: new Uint8Array(await file.arrayBuffer()) });
+		toConverts = result.toConverts;
 		convert(0);
 		
 		resizeViewFileList();
@@ -288,15 +310,23 @@ async function setOne(file, filename=null) {
 	winPNG.classList.remove("progress");
 }
 function resizeViewFileList() {
-	let minWidth = 0;
-	[...viewFileList.children].forEach((a) => {
-		let aWidth = 3;
-		a.childNodes.forEach((span) => {
-			aWidth += span.getBoundingClientRect().width;
+	// <li> 좌우폭 가장 넓은 것에 맞춰 모두 확장
+	let targetWidth = 0;
+	const lis = [];
+	[...viewFileList.children].forEach((li) => {
+		let liWidth = 3; // 소수점 넘치는 경우가 있어서 여유 추가
+		li.childNodes.forEach((item) => {
+			liWidth += item.getBoundingClientRect().width;
 		});
-		minWidth = Math.max(minWidth, aWidth);
+		targetWidth = Math.max(targetWidth, liWidth);
+		lis.push({ a: li.querySelector("a.file"), width: liWidth });
 	});
-	viewFileList.style.minWidth = minWidth + "px";
+	viewFileList.style.minWidth = targetWidth + "px";
+	
+	// 확장된 만큼 <a> 태그 좌우폭도 확장
+	lis.forEach((li) => {
+		li.a.style.width = `${ li.a.clientWidth + targetWidth - li.width }px`;
+	});
 }
 function loadExternal(url) {
 	if (url.startsWith("blob:")) {
@@ -356,23 +386,26 @@ function compare(path1, path2) {
 	}
 }
 async function addFile(cont) {
+	const result = { toConverts: [], converted: false };
+	
 	const path = cont.path.split("/");
 	const filename = path[path.length - 1];
 	
-	const a = document.createElement("a");
+	const li = document.createElement("li");
 	
 	const labelDir = document.createElement("span");
+	labelDir.classList.add("dir");
 	labelDir.innerText = cont.path.substring(0, cont.path.lastIndexOf('/') + 1);
 	
-	const labelFile = document.createElement("span");
-	labelFile.className = "file";
 	const file = new File([cont.binary], filename);
+	const a = document.createElement("a");
+	a.classList.add("file");
 	a.setAttribute("data-href", a.href = URL.from(file));
-	a.download = labelFile.innerText = filename;
+	a.download = a.innerText = filename;
 	
-	a.append(labelDir);
-	a.append(labelFile);
-	viewFileList.append(a);
+	li.append(labelDir);
+	li.append(a);
+	viewFileList.append(li);
 	
 	let type = "";
 	const extIndex = filename.lastIndexOf(".") + 1;
@@ -390,12 +423,13 @@ async function addFile(cont) {
 		case "svg":
 		case "svgz":
 		case "webp":
-			a.className = (type = "image");
+			a.classList.add(type = "image");
 			break;
 		case "smi":
 		case "sami": {
 			// Jamaker 주석 제거 기능
-			let text = await file.text();
+			const orig = (await file.text()).trim();
+			let text = orig;
 			text = text.split("\n</SAMI>")[0] + "\n</SAMI>";
 			{	const parts = text.split("\n<!-- End=");
 				for (let i = 1; i < parts.length; i++) {
@@ -409,12 +443,15 @@ async function addFile(cont) {
 				}
 				text = parts.join("");
 			}
-			const clearedFile = new File([new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" })], filename);
-			const clearedUrl = URL.from(clearedFile);
-			a.setAttribute("data-cleared", clearedUrl);
-			
-			if (cbJamaker.checked) {
-				a.href = clearedUrl;
+			if (orig != text) {
+				const clearedFile = new File([new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" })], filename);
+				const clearedUrl = URL.from(clearedFile);
+				a.setAttribute("data-cleared", clearedUrl);
+				result.converted = true;
+				
+				if (cbJamaker.checked) {
+					a.href = clearedUrl;
+				}
 			}
 		}
 		case "jmk": {
@@ -447,8 +484,9 @@ async function addFile(cont) {
 					smiA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					smiA.download = smiFilename;
 					smiA.innerText = "[SMI] ";
-					labelFile.before(smiA);
-					toConverts.push({ type: "smi", a: a, subA: smiA, holds: holds, filename: smiFilename });
+					a.before(smiA);
+					result.toConverts.push({ type: "smi", a: a, subA: smiA, holds: holds, filename: smiFilename });
+					result.converted = true;
 				}
 				if (withAss) {
 					const assFilename = filename.substring(0, extIndex) + "ass";
@@ -457,8 +495,9 @@ async function addFile(cont) {
 					assA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					assA.download = assFilename;
 					assA.innerText = "[ASS] ";
-					labelFile.before(assA);
-					toConverts.push({ type: "ass", a: a, subA: assA, holds: holds, filename: assFilename });
+					a.before(assA);
+					result.toConverts.push({ type: "ass", a: a, subA: assA, holds: holds, filename: assFilename });
+					result.converted = true;
 				}
 				if (ext == "jmk" && (withSmi || withAss)) {
 					// JMK 원본 다운로드는 ZIP 다운로드에서만 제공
@@ -468,14 +507,16 @@ async function addFile(cont) {
 					areaSettingZip.style.display = "block";
 				}
 			}
-			a.className = (type = "text");
+			a.classList.add(type = "text");
 			break;
 		}
 		case "ass":
-			try {
-				// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
-				a.href = `data:application/x-download;base64,${new Uint8Array(await file.arrayBuffer()).toBase64()}`;
-			} catch (e) { }
+			if (isMobile) {
+				try {
+					// 폰에서 .ass 파일이 .ass.txt로 받아지는 것 방지
+					a.href = `data:application/x-download;base64,${new Uint8Array(await assFile.arrayBuffer()).toBase64()}`;
+				} catch (e) { }
+			}
 		case "srt":
 		case "txt":
 		case "xml":
@@ -493,16 +534,18 @@ async function addFile(cont) {
 		case "bat":
 		case "sh":
 		case "log":
-			a.className = (type = "text");
+			a.classList.add(type = "text");
 			break;
 	}
 	
 	if (type) {
 		const labelPreview = document.createElement("span");
-		labelPreview.className = "preview";
+		labelPreview.classList.add("preview");
 		labelPreview.innerText = "[미리보기]";
-		a.append(labelPreview);
+		li.append(labelPreview);
 	}
+	
+	return result;
 }
 function showTargetImage(bmp) {
 	ivTarget.innerHTML = "";
@@ -529,13 +572,22 @@ function showTargetImage(bmp) {
 	bmp.canvas.style.margin = (-height / 2) + "px " + (-width / 2) + "px";
 }
 window.downloadZip = function() {
-	const as = [...document.getElementById("viewFileList").children];
-	if (!as.length) {
+	const lis = [...document.getElementById("viewFileList").children];
+	if (!lis.length) {
 		alert("PNG 파일을 열지 않았습니다.");
 		return;
 	}
 	if (toConverts.length) {
 		vAlert("파일 생성이 끝나지 않았습니다.");
+		return;
+	}
+	
+	if (isPureZip) {
+		const a = document.createElement("a");
+		a.href = inputUrl.value;
+		a.download = zipFileName ? zipFileName : ("WinPNG_" + new Date().getTime() + ".zip");
+		a.click();
+		a.remove();
 		return;
 	}
 	
@@ -547,9 +599,10 @@ window.downloadZip = function() {
 	const opt = { date: now };
 	
 	const zip = new JSZip();
-	as.forEach((a) => {
-		const spans = a.children;
-		let name = a.querySelector("span").innerText + a.querySelector("span.file").innerText;
+	lis.forEach((li) => {
+		const spans = li.children;
+		const a = li.querySelector("a.file");
+		let name = li.querySelector("span.dir").innerText + a.innerText;
 		
 		let completed = false;
 		const extIndex = name.lastIndexOf(".") + 1;
@@ -635,6 +688,7 @@ async function paste(e) {
 async function dropUrl(url) {
 	try {
 		winPNG.classList.add("progress");
+		isPureZip = false;
 		
 		const response = await fetch(url);
 		const file = await response.blob();
@@ -653,7 +707,24 @@ async function dropUrl(url) {
 				comment.append("ZIP 파일입니다.");
 				ivTarget.append(comment);
 				inputUrl.value = URL.reset(file);
-				if (!await unzip(file)) {
+				if (await unzip(file)) {
+					if (file.name) {
+						zipFileName = file.name;
+					} else {
+						const disposition = response.headers.get('Content-Disposition');
+						if (disposition) {
+							const match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+							if (match && match[1]) {
+								zipFileName = decodeURIComponent(match[1]);
+							} else {
+								const match = disposition.match(/filename="?([^";]+)"?/i);
+								if (match && match[1]) {
+									zipFileName = decodeURIComponent(match[1]);
+								}
+							}
+						}
+					}
+				} else {
 					let filename = url.split('?')[0].split('/');
 					filename = decodeURIComponent(filename[filename.length - 1]);
 					comment.innerText = "단일 파일입니다.";
@@ -685,6 +756,9 @@ async function onload() {
 	document.addEventListener("paste", paste);
 	
 	function openFile(file) {
+		winPNG.classList.add("progress");
+		isPureZip = false;
+		
 		const ext = file.name.substring(file.name.length - 4);
 		switch (ext.toLowerCase()) {
 			case ".png":
@@ -699,6 +773,7 @@ async function onload() {
 				comment.append("ZIP 파일입니다.");
 				ivTarget.append(comment);
 				inputUrl.value = URL.reset(file);
+				zipFileName = file.name;
 				unzip(file);
 				break;
 			}
@@ -805,85 +880,81 @@ async function onload() {
 		addEL(viewFileList, "click", "span.preview", async (e) => {
 			e.preventDefault();
 			
-			const a = e.srcElement.parentElement;
+			const li = e.srcElement.parentElement;
+			const a = li.querySelector("a.file");
 			let url = a.href;
 			if (!url || url.startsWith("data:application/x-download;base64,")) {
 				url = a.getAttribute("data-href");
 			}
 			
 			previewContent.innerHTML = "";
-			switch (a.className) {
-				case "text": {
-					let withSelector = false;
-					const radioJmk = previewSelector.querySelector("input[value=jmk]");
-					const radioSmi = previewSelector.querySelector("input[value=smi]");
-					const radioAss = previewSelector.querySelector("input[value=ass]");
-					
-					const filename = a.querySelector(".file").innerText;
-					const extIndex = filename.lastIndexOf(".") + 1;
-					const ext = filename.substring(extIndex).toLowerCase();
-					
-					switch (ext) {
-						case "jmk": {
-							const smi = a.getAttribute("data-smi");
-							const ass = a.getAttribute("data-ass");
-							
-							if (withSelector = (smi || ass)) {
-								radioJmk.parentElement.style.display = "";
-								radioJmk.setAttribute("data-url", url);
-								if (smi) {
-									radioSmi.parentElement.style.display = "";
-									radioSmi.setAttribute("data-url", a.getAttribute("data-smi"));
-								} else {
-									radioSmi.parentElement.style.display = "none";
-								}
-								if (ass) {
-									radioAss.parentElement.style.display = "";
-									radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
-								} else {
-									radioAss.parentElement.style.display = "none";
-								}
-								radioJmk.click();
-								withSelector = true;
-							}
-							break;
-						}
-						case "smi": {
-							const ass = a.getAttribute("data-ass");
-							if (withSelector = !!ass) {
-								radioJmk.parentElement.style.display = "none";
+			if (a.classList.contains("text")) {
+				let withSelector = false;
+				const radioJmk = previewSelector.querySelector("input[value=jmk]");
+				const radioSmi = previewSelector.querySelector("input[value=smi]");
+				const radioAss = previewSelector.querySelector("input[value=ass]");
+				
+				const filename = a.innerText;
+				const extIndex = filename.lastIndexOf(".") + 1;
+				const ext = filename.substring(extIndex).toLowerCase();
+				
+				switch (ext) {
+					case "jmk": {
+						const smi = a.getAttribute("data-smi");
+						const ass = a.getAttribute("data-ass");
+						
+						if (withSelector = (smi || ass)) {
+							radioJmk.parentElement.style.display = "";
+							radioJmk.setAttribute("data-url", url);
+							if (smi) {
 								radioSmi.parentElement.style.display = "";
-								radioSmi.setAttribute("data-url", a.getAttribute("data-url"));
+								radioSmi.setAttribute("data-url", a.getAttribute("data-smi"));
+							} else {
+								radioSmi.parentElement.style.display = "none";
+							}
+							if (ass) {
 								radioAss.parentElement.style.display = "";
 								radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
-								radioSmi.click();
-								withSelector = true;
+							} else {
+								radioAss.parentElement.style.display = "none";
 							}
-							break;
+							radioJmk.click();
+							withSelector = true;
 						}
-						default: {
-							withSelector = false;
+						break;
+					}
+					case "smi": {
+						const ass = a.getAttribute("data-ass");
+						if (withSelector = !!ass) {
+							radioJmk.parentElement.style.display = "none";
+							radioSmi.parentElement.style.display = "";
+							radioSmi.setAttribute("data-url", a.getAttribute("data-href"));
+							radioAss.parentElement.style.display = "";
+							radioAss.setAttribute("data-url", a.getAttribute("data-ass"));
+							radioSmi.click();
+							withSelector = true;
 						}
+						break;
 					}
-					if (withSelector) {
-						previewSelector.style.visibility = "visible";
-					} else {
-						previewContent.innerText = (await URL.files[url].text()).replaceAll("​", "|");
-						previewSelector.style.visibility = "hidden";
+					default: {
+						withSelector = false;
 					}
-					previewWindow.showModal();
-					previewContent.focus();
-					break;
 				}
-				case "image": {
+				if (withSelector) {
+					previewSelector.style.visibility = "visible";
+				} else {
+					previewContent.innerText = (await URL.files[url].text()).replaceAll("​", "|");
 					previewSelector.style.visibility = "hidden";
-					const img = new Image();
-					img.src = url;
-					previewContent.append(img);
-					previewWindow.showModal();
-					previewContent.focus();
-					break;
 				}
+				previewWindow.showModal();
+				previewContent.focus();
+			} else if (a.classList.contains("image")) {
+				previewSelector.style.visibility = "hidden";
+				const img = new Image();
+				img.src = url;
+				previewContent.append(img);
+				previewWindow.showModal();
+				previewContent.focus();
 			}
 			previewContent.scrollTo(0,0);
 		});
@@ -900,7 +971,8 @@ async function onload() {
 		form.addEventListener("click", (e) => {
 			if (e.target.closest("#cbJamaker")) {
 				if (cbJamaker.checked) {
-					[...viewFileList.children].forEach((a) => {
+					[...viewFileList.children].forEach((li) => {
+						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						const cleared = a.getAttribute("data-cleared");
 						if (cleared) {
@@ -908,7 +980,8 @@ async function onload() {
 						}
 					});
 				} else {
-					[...viewFileList.children].forEach((a) => {
+					[...viewFileList.children].forEach((li) => {
+						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						a.href = a.getAttribute("data-href");
 					});
@@ -950,6 +1023,13 @@ async function onload() {
 			e.stopPropagation();
 			alertLayer.style.display = "";
 			focused?.focus();
+		});
+		
+		viewFileList.addEventListener("click", (e) => {
+			const a = e.target.closest("a.file");
+			if (a && !a.href) {
+				vAlert("왼쪽의 변환 결과를 받으시기 바랍니다.");
+			}
 		});
 	}
 	
@@ -1159,7 +1239,7 @@ fieldset button[type=submit] {
 	overflow: auto;
 	background: #eee;
 }
-#viewFileList > a {
+#viewFileList > li {
 	display: block;
 	padding-left: 2px;
 	line-height: 40px;
@@ -1168,35 +1248,41 @@ fieldset button[type=submit] {
 	background: linear-gradient(#fff, #eee);
 	border-bottom: 1px solid #ccc;
 }
-#viewFileList > a:hover {
+#viewFileList > li:hover {
 	background: linear-gradient(#cef, #bde);
 }
-#viewFileList > a > a.processing {
+#viewFileList > li > * {
+	display: inline-block;
+}
+#viewFileList > li > a {
+	padding-right: 3px;
+}
+#viewFileList > li > a.processing {
 	color: #888;
 }
-#viewFileList > a > span {
+#viewFileList > li > span {
 	color: #aaa;
 }
-#viewFileList > a > span.file {
+#viewFileList > li > a.file {
 	color: #038;
-	padding-left: 24px;
+	padding-left: 20px;
 	background-repeat: no-repeat;
-	background-position: 2px 2px;
+	background-position: 0 10px;
 	background-image: url("data:image/png;base64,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");
 }
-#viewFileList > a[href] > span.file {
+#viewFileList > li[href] > span.file {
 	text-decoration: underline;
 }
-#viewFileList > a.text > span.file {
+#viewFileList > li.text > span.file {
 	background-image: url("data:image/png;base64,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");
 }
-#viewFileList > a.image > span.file {
+#viewFileList > li.image > span.file {
 	background-image: url("data:image/png;base64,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");
 }
-#viewFileList > a > span.preview {
+#viewFileList > li > span.preview {
 	float: right;
 	color: #666;
-	padding: 0 10px;
+	padding: 0 8px;
 	cursor: pointer;
 }
 #previewWindow::backdrop {
@@ -1294,7 +1380,7 @@ fieldset button[type=submit] {
 		<a href="javascript:downloadZip()">[ZIP으로 받기]</a>
 	</div>
 	<div id="areaFileList">
-		<div id="viewFileList"></div>
+		<ol id="viewFileList"></ol>
 	</div>
 	<dialog id="previewWindow">
 		<div id="previewSelector">
