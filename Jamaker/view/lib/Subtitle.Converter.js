@@ -2916,10 +2916,13 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 						} else if (!shifts && tag.startsWith("shifts(") && tag.endsWith(")")) {
 							// 원래 쉼표, x로 개발 시작했는데, 실사용 경험상 공백, 콜론으로 정책 변경
 							// 예외적이긴 하지만, 쉼표만으로 구분된 \shifts 태그를 손으로 수정하려고 하면 순서쌍을 알아보기 힘듦
-							const values = tag.substring(7, tag.length - 1).replaceAll("x", ":").replaceAll(" ", ",").split(",");
+							const textValues = tag.substring(7, tag.length - 1).replaceAll("x", ":").replaceAll(" ", ",");
+							const values = textValues.split(",");
 							if (values.length >= 2) {
 								// \\shifts(dx1,dy1,dx2,dy2,...)
-								shifts = { i: i, j: j, list: [{x:0,y:0}] };
+								shifts = { i: i, j: j, list: [{x:0,y:0}]
+									,	forced: (textValues.indexOf(".") > 0) // 소수점 있으면 아래에서 보정 돌리지 않음
+								};
 								for (let i = 0; i+1 < values.length; i+=2) {
 									const shift = {
 											x: isFinite(values[i  ]) ? Number(values[i  ]) : 0
@@ -3159,6 +3162,44 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 						const startIndex = Subtitle.findSyncIndex(item.start);
 						const endIndex   = Subtitle.findSyncIndex(item.end  );
 						const frameCount = endIndex - startIndex;
+						
+						// 움직임 부드럽게 보정
+						if (!shifts.forced) {
+							let moveGroupBegin = 0;
+							let isMoved = false;
+							let lastShift = shifts.list[0];
+							for (let si = 1; si < frameCount; si++) {
+								const shift = shifts.list[si < shifts.list.length ? si : shifts.list.length - 1];
+								const moveX = shift.x - lastShift.x;
+								const moveY = shift.y - lastShift.y;
+								const move = Math.abs(moveX) + Math.abs(moveY);
+								if (move > 3) {
+									// 좌표 이동량이 3을 넘으면 그룹 끊기
+									if (isMoved && si - moveGroupBegin > 3) {
+										// 끊으면서 이전 그룹 처리
+										if (moveGroupBegin > 0) moveGroupBegin--;
+										const prev = shifts.list.slice(0, moveGroupBegin);
+										const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin, si + 1));
+										const next = shifts.list.slice(si + 1);
+										shifts.list = prev.concat(list).concat(next);
+									}
+									moveGroupBegin = si;
+									isMoved = false;
+								} else if (move) {
+									// 그룹 내에서 움직임이 있어야 실제로 처리
+									isMoved = true;
+								}
+								lastShift = shift;
+							}
+							if (isMoved && frameCount - moveGroupBegin > 3) {
+								// 마지막 그룹 처리
+								if (moveGroupBegin > 0) moveGroupBegin--;
+								const prev = shifts.list.slice(0, moveGroupBegin);
+								const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin));
+								shifts.list = prev.concat(list);
+							}
+						}
+						
 						let p = pos ?? dpos;
 						if (!p) {
 							// pos 태그 없었으면 스타일 기반으로 기본 위치 찾기
@@ -4168,6 +4209,40 @@ function reverseRotate(ox, oy, frx, fry, frz, px, py) {
 	
 	// org 좌표에 더한 결과 반환
 	return { x: ox+x, y: oy+y };
+}
+
+// \shifts 가우시안 커널 보정
+function gaussianSmoothPath(shifts) {
+	if (shifts.length <= 2) return shifts;
+
+	const maxRadius = 6;
+	
+	return shifts.map((shift, i) => {
+		if (i == 0 || i == shifts.length - 1) {
+			return { x: shift.x, y: shift.y };
+		}
+		
+		const radius = Math.min(maxRadius, Math.min(i, shifts.length - 1 - i));
+		const sigma = Math.max(0.5, radius / 3);
+		
+		let smoothX = 0;
+		let smoothY = 0;
+		let totalWeight = 0;
+		
+		for (let k = -radius; k <= radius; k++) {
+			const j = Math.min(Math.max(i + k, 0), shifts.length - 1);
+			const weight = Math.exp(-(k * k) / (2 * sigma * sigma));
+
+			smoothX += shifts[j].x * weight;
+			smoothY += shifts[j].y * weight;
+			totalWeight += weight;
+		}
+		
+		return {
+				x: Number((smoothX / totalWeight).toFixed(1))
+			,	y: Number((smoothY / totalWeight).toFixed(1))
+		};
+	});
 }
 
 AssFile.getDefaultPos = function(style, playResX=1920, playResY=1080, an=0) {
