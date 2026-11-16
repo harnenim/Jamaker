@@ -3910,24 +3910,24 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 												if (fadeoutRatioFrom + fadeoutRatioTo < 2) {
 													// 현재 싱크 범위에 페이드인/아웃 둘 다 존재
 													as.forEach((a) => {
-														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeinRatioFrom)) }&`;
+														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioFrom)) }&`;
 														const tag1 = `\\${a.tag}&H${ Color.hex(255 - a.value) }&`;
-														const tag2 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeoutRatioTo )) }&`;
+														const tag2 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioTo )) }&`;
 														event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})\\t(${fadeoutTime}${tag2})`;
 													});
 												} else {
 													// 페이드인만 존제
 													as.forEach((a) => {
-														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeinRatioFrom)) }&`;
-														const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeinRatioTo  )) }&`;
+														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioFrom)) }&`;
+														const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioTo  )) }&`;
 														event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})`;
 													});
 												}
 											} else {
 												// 페이드아웃만 존재
 												as.forEach((a) => {
-													const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeoutRatioFrom)) }&`;
-													const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * fadeoutRatioTo  )) }&`;
+													const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioFrom)) }&`;
+													const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioTo  )) }&`;
 													event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})`;
 												});
 											}
@@ -4050,7 +4050,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 											}
 											// 중간에 있는 투명도 태그 대체
 											as.forEach((a) => {
-												event.tokens[a.i*2+1].tags[a.j] = `${a.tag}&H${ Color.hex(255 - Math.round(defaultStatus[a.tag] * ratio)) }&`;
+												event.tokens[a.i*2+1].tags[a.j] = `${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * ratio)) }&`;
 											});
 										}
 										event.tokens[fad.i*2+1].tags[fad.j] = "";
