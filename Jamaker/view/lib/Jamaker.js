@@ -2668,6 +2668,7 @@ window.setSetting = function(setting, initial=false) {
 	editorSetting.autoComplete["0"][1].push(...setting.autoComplete.word.list);
 	editorSetting.autoComplete["0"][1].sort();
 	SmiEditor.setSetting(editorSetting);
+	refreshAutoCompleteForAss();
 	Smi.syncPreset = setting.sync.preset.replaceAll("{lang}", setting.sync.lang);
 	
 	if (initial) {
