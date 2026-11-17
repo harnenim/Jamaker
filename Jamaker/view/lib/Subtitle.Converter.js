@@ -2640,7 +2640,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 				} else {
 					item.End = AssEvent.toAssTime(item.end, false);
 				}
-				if (item.start == 0) item.start = 1;
+//				if (item.start == 0) item.start = 1;
 			}
 		} else {
 			// 프레임 값 없으면 fps 기반으로 계산
@@ -3167,7 +3167,9 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 						// TODO: x, y 따로 계산할까...?
 						if (!shifts.forced) {
 							let moveGroupBegin = 0;
-							let isMoved = false;
+							let wasMove0 = false;
+							let move0s = 0;
+							let moved = false;
 							let lastMove = { x: 0, y: 0 };
 							let withReverse = false;
 							let lastShift = shifts.list[0];
@@ -3176,34 +3178,60 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 								const moveX = shift.x - lastShift.x;
 								const moveY = shift.y - lastShift.y;
 								const move = Math.abs(moveX) + Math.abs(moveY);
-								if (move > 3) {
-									// 좌표 이동량이 3을 넘으면 그룹 끊기
-									if (isMoved && si - moveGroupBegin > 3) {
-										// 끊으면서 이전 그룹 처리
-										if (moveGroupBegin > 0) moveGroupBegin--;
-										const prev = shifts.list.slice(0, moveGroupBegin);
-										const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin, si + 1), withReverse ? 1 : 6);
-										const next = shifts.list.slice(si + 1);
+								if (move > 3) { // 좌표 이동량이 3을 넘으면 그룹 끊기
+									// 끊으면서 이전 그룹 처리
+									if (moved && si - moveGroupBegin > 3) {
+										let begin = moveGroupBegin;
+										if (begin > 0) {
+											const first  = shifts.list[begin];
+											const second = shifts.list[begin + 1];
+											if (first.x == second.x && first.y == second.y) {
+												// 첫 항목이 단독 좌표가 아니면 보정치 계산 범위 확장
+												begin--;
+											}
+										}
+										let end = si;
+										{
+											const last   = shifts.list[end - 1];
+											const second = shifts.list[end - 2];
+											if (last.x == second.x && last.y == second.y) {
+												// 마지막 항목이 단독 좌표가 아니면 보정치 계산 범위 확장
+												end++;
+											}
+										}
+										const prev = shifts.list.slice(0, begin);
+										const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin, end), withReverse ? 1 : 6);
+										const next = shifts.list.slice(end);
 										shifts.list = prev.concat(list).concat(next);
 									}
 									moveGroupBegin = si;
-									isMoved = false;
+									wasMove0 = false;
+									move0s = 0;
+									moved = false;
 									withReverse = false;
-								} else if (move) {
-									// 그룹 내에서 움직임이 있어야 실제로 처리
-									isMoved = true;
-									if (!withReverse) {
-										if ((lastMove.x * moveX < 0)
-										 || (lastMove.y * moveY < 0)) {
-											withReverse = true;
+								} else {
+									if (move) {
+										// 그룹 내에서 움직임이 있어야 실제로 처리
+										wasMove0 = false;
+										moved = true;
+										if (!withReverse) {
+											// 이동 방향 역전이 있으면 의도된 떨림으로 간주해 보정치 줄임
+											if ((lastMove.x * moveX < 0)
+											 || (lastMove.y * moveY < 0)) {
+												withReverse = true;
+											}
 										}
-										lastMove = { x: moveX, y: moveY };
+									} else if (!wasMove0) {
+										// 2프레임 이상 정지가 2회 이상 있을 때 처리
+										wasMove0 = true;
+										move0s++;
 									}
+									lastMove = { x: moveX, y: moveY };
 								}
 								lastShift = shift;
 							}
-							if (isMoved && frameCount - moveGroupBegin > 3) {
-								// 마지막 그룹 처리
+							// 마지막 잔여 그룹 처리
+							if (moved && frameCount - moveGroupBegin > 3) {
 								if (moveGroupBegin > 0) moveGroupBegin--;
 								const prev = shifts.list.slice(0, moveGroupBegin);
 								const list = gaussianSmoothPath(shifts.list.slice(moveGroupBegin), withReverse ? 1 : 6);
@@ -3238,7 +3266,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 
 							} else {
 								// 신규 좌표
-								tagTokens[p.i].tags[p.j] = `pos(${p.x + shift.x},${p.y + shift.y})`;
+								tagTokens[p.i].tags[p.j] = `pos(${Number((p.x + shift.x).toFixed(1))},${Number((p.y + shift.y).toFixed(1))})`;
 								
 								if (clip) {
 									const values = [];
@@ -3410,6 +3438,17 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 							
 							const defaultTags = {};
 							
+							{	// 전후 프레임도 뭉쳤는지 확인 
+								let last = shiftsBody[0];
+								last.prevFrames = last.frames;
+								for (let i = 1; i < shiftsBody.length; i++) {
+									const event = shiftsBody[i];
+									last.nextFrames = event.frames;
+									event.prevFrames = last.frames;
+								}
+								last.nextFrames = last.frames;
+							}
+							
 							shiftsBody.forEach((event) => {
 								// 각 태그의 원래 값을 구해야 중간 변화량을 구할 수 있음
 								let defaultStatus = null;
@@ -3425,11 +3464,11 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 										const style = assFile.getStyle(event.Style);
 										let color;
 										color = style.PrimaryColour; status["c" ] = [ Number("0x"+color.substring(8,10)), Number("0x"+color.substring(6,8)), Number("0x"+color.substring(4,6)) ];
-										status["1a"] = [255 - Number("0x"+color.substring(2,4))];
+										status["1a"] = [Number("0x"+color.substring(2,4))];
 										color = style.OutlineColour; status["3c"] = [ Number("0x"+color.substring(8,10)), Number("0x"+color.substring(6,8)), Number("0x"+color.substring(4,6)) ];
-										status["3a"] = [255 - Number("0x"+color.substring(2,4))];
+										status["3a"] = [Number("0x"+color.substring(2,4))];
 										color = style.BackColour   ; status["4c"] = [ Number("0x"+color.substring(8,10)), Number("0x"+color.substring(6,8)), Number("0x"+color.substring(4,6)) ];
-										status["4a"] = [255 - Number("0x"+color.substring(2,4))];
+										status["4a"] = [Number("0x"+color.substring(2,4))];
 										if (status["1a"][0] == status["3a"][0]
 										 && status["1a"][0] == status["4a"][0]) {
 											status["alpha"] = status["1a"];
@@ -3714,9 +3753,9 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 								
 								let text = "";
 								
-								if (event.frames > 3) {
+								if ((event.frames > 1 && event.prevFrames == 1 && event.nextFrames == 1) || event.frames > 3) {
 									// 여러 프레임 동일 좌표
-									// 3프레임까진 2~3코마 작화로 간주하여 단일 프레임처럼 처리
+									// 전후 프레임도 뭉쳤으면 3프레임까진 2~3코마 작화로 간주하여 단일 프레임처럼 처리
 									
 									// \t 태그 시분할
 									ts.forEach((t) => {
@@ -3879,9 +3918,9 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 														let tag1 = "";
 														let tag2 = "";
 														tags.forEach((tag) => {
-															tag0 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeinRatioFrom))}&`;
-															tag1 += `\\${tag}&H${Color.hex(255 - defaultStatus[tag])}&`;
-															tag2 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeoutRatioTo))}&`;
+															tag0 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeinRatioFrom))}&`;
+															tag1 += `\\${tag}&H${Color.hex(defaultStatus[tag])}&`;
+															tag2 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeoutRatioTo ))}&`;
 														});
 														text = `{${tag0}\\t(${fadeinTime}${tag1})\\t(${fadeoutTime}${tag2})}`;
 													} else {
@@ -3889,8 +3928,8 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 														let tag0 = "";
 														let tag1 = "";
 														tags.forEach((tag) => {
-															tag0 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeinRatioFrom))}&`;
-															tag1 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeinRatioTo))}&`;
+															tag0 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeinRatioFrom))}&`;
+															tag1 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeinRatioTo  ))}&`;
 														});
 														text = `{${tag0}\\t(${fadeinTime}${tag1})}`;
 													}
@@ -3899,8 +3938,8 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 													let tag0 = "";
 													let tag1 = "";
 													tags.forEach((tag) => {
-														tag0 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeoutRatioFrom))}&`;
-														tag1 += `\\${tag}&H${Color.hex(255 - Math.round(defaultStatus[tag] * fadeoutRatioTo))}&`;
+														tag0 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeoutRatioFrom))}&`;
+														tag1 += `\\${tag}&H${Color.hex(255 - Math.round((255 - defaultStatus[tag]) * fadeoutRatioTo  ))}&`;
 													});
 													text = `{${tag0}\\t(${fadeoutTime}${tag1})}`;
 												}
@@ -3910,24 +3949,24 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 												if (fadeoutRatioFrom + fadeoutRatioTo < 2) {
 													// 현재 싱크 범위에 페이드인/아웃 둘 다 존재
 													as.forEach((a) => {
-														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioFrom)) }&`;
-														const tag1 = `\\${a.tag}&H${ Color.hex(255 - a.value) }&`;
-														const tag2 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioTo )) }&`;
+														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeinRatioFrom)) }&`;
+														const tag1 = `\\${a.tag}&H${ Color.hex(a.value) }&`;
+														const tag2 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeoutRatioTo )) }&`;
 														event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})\\t(${fadeoutTime}${tag2})`;
 													});
 												} else {
 													// 페이드인만 존제
 													as.forEach((a) => {
-														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioFrom)) }&`;
-														const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeinRatioTo  )) }&`;
+														const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeinRatioFrom)) }&`;
+														const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeinRatioTo  )) }&`;
 														event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})`;
 													});
 												}
 											} else {
 												// 페이드아웃만 존재
 												as.forEach((a) => {
-													const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioFrom)) }&`;
-													const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round(a.value * fadeoutRatioTo  )) }&`;
+													const tag0 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeoutRatioFrom)) }&`;
+													const tag1 = `\\${a.tag}&H${ Color.hex(255 - Math.round((255 - a.value) * fadeoutRatioTo  )) }&`;
 													event.tokens[a.i*2+1].tags[a.j] = `${tag0}\\t(${fadeinTime}${tag1})`;
 												});
 											}
@@ -4044,7 +4083,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 												}
 												let tagFrame = "";
 												tags.forEach((tag) => {
-													tagFrame += `\\${tag}&H${ Color.hex(255 - Math.round(defaultStatus[tag] * ratio)) }&`;
+													tagFrame += `\\${tag}&H${ Color.hex(255 - Math.round((255 - defaultStatus[tag]) * ratio)) }&`;
 												});
 												text = `{${tagFrame}}`;
 											}
@@ -4251,6 +4290,30 @@ function gaussianSmoothPath(shifts, maxRadius=6) {
 			,	y: Number((smoothY / totalWeight).toFixed(1))
 		};
 		return smooth;
+	});
+}
+function gaussianSmooth(shifts, key, maxRadius=6) {
+	if (shifts.length <= 2) return shifts;
+	
+	return shifts.map((shift, i) => {
+		if (i == 0 || i == shifts.length - 1) {
+			return shift[key];
+		}
+		
+		const radius = Math.min(maxRadius, Math.min(i, shifts.length - 1 - i));
+		const sigma = Math.max(0.5, radius / 3);
+		
+		let smoothX = 0;
+		let totalWeight = 0;
+		
+		for (let k = -radius; k <= radius; k++) {
+			const j = Math.min(Math.max(i + k, 0), shifts.length - 1);
+			const weight = Math.exp(-(k * k) / (2 * sigma * sigma));
+			
+			smooth += shifts[j][key] * weight;
+			totalWeight += weight;
+		}
+		return Number(smooth / totalWeight).toFixed(1);
 	});
 }
 
