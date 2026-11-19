@@ -6068,12 +6068,7 @@ window.runPosPicker = function(mode = -1) {
  * SMI 노래방 자막 기반으로 ASS {\k} 기반 스크립트 생성
  * 색상태그 이외에 다른 걸 중간에 섞어 쓰지 않는다고 가정
  * ASS 변환 스크립트 이외의 주석은 없다고 가정
- * 
- * TODO: 현재 RUBY 태그 있으면 정상적으로 동작하지 않음
- *       정렬 문제도 있는데, 그냥 날리는 게 맞나...?
- *       굳이 한다면
- *       1. RUBY 태그를 먼저 제거하고 돌리기
- *       2. RUBY 태그 내용물만 따로 돌리고 정렬 맞추기
+ * RUBY 태그는 완벽하지 않으므로 사후 작업 필요
  */
 window.setAssKaraokeFromSmi = function(kf=false) {
 	const editor = SmiEditor.selected;
@@ -6083,15 +6078,10 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 	
 	let groups = [];
 	
-	// TODO: 아래 무시하고 다시 처음부터 짤 것
-	// 1. 텍스트 일치 여부로 1차 그룹 분리
-	// 2. 색상 일치 체크 및 분리
-	// 3. 역진행 여부 체크 및 분리
-	// 4. 싱크 재구성
 	{
 		
 		{	// 텍스트 일치 여부로 1차 그룹 분리
-			let group = null;
+			let group = {};
 			let lastLineTexts = [];
 			smiFile.body.forEach((smi, s) => {
 				const lines = smi.text.split(/<br>/gi);
@@ -6110,8 +6100,10 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 				}
 				
 				if (newGroup) {
+					group.end = smi.start;
 					groups.push(group = {
 							lineCount: lines.length
+						,	start: smi.start
 						,	smis: [], c1: [], c2: []
 					});
 					lastLineTexts = [];
@@ -6128,6 +6120,7 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 						if (attr.text) {
 							newAttrs.push(attr);
 						} else if (attr.attrs) {
+							group.hasFurigana = true;
 							const furiAttrs = [];
 							const rubyAttrs = [];
 							attr.furigana.forEach((aAttr) => {
@@ -6149,18 +6142,18 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 				}
 				group.smis.push(smi);
 			});
+			group.end = smiFile.body[smiFile.body.length - 1].start;
 		}
 		
 		{	// 색상 일치 체크 및 분리
 			const newGroups = [];
 			function splitGroup(group) {
-				console.log("splitGroup", group);
 				for (let i = 0; i < group.lineCount; i++) {
 					let maxAttrCount = 1;
 					for (let j = 0; j < group.smis.length; j++) {
-						let count = group.smis[j].lineAttrs.length;
-						if (count == 1 && group.smis[j].lineAttrs[0].attrs) {
-							count = group.smis[j].lineAttrs[0].attrs.length;
+						let count = group.smis[j].lineAttrs[i].length;
+						if (count == 1 && group.smis[j].lineAttrs[i].attrs) {
+							count = group.smis[j].lineAttrs[i].attrs.length;
 						}
 						if (count > 1) {
 							maxAttrCount = count;
@@ -6265,23 +6258,18 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 						let furiAttrs = [];
 						let lineAttrs = [];
 						let junkAttr = null;
-						let c = group.c1[i];
 						attrs.forEach((attr) => {
 							if (attr.attrs) {
 								junkAttr = null;
 								attr.furigana.forEach((aAttr) => {
-									if (aAttr.fc == group.c2[i]) {
-										//
-									} else {
-										aAttr.fc = c;
+									if (aAttr.fc != group.c2[i]) {
+										aAttr.fc = group.c1[i];
 									}
 									furiAttrs.push(aAttr);
 								});
 								attr.attrs.forEach((aAttr) => {
-									if (aAttr.fc == group.c2[i]) {
-										c = group.c2[i];
-									} else {
-										aAttr.fc = c;
+									if (aAttr.fc != group.c2[i]) {
+										aAttr.fc = group.c1[i];
 									}
 									lineAttrs.push(aAttr);
 								});
@@ -6290,7 +6278,6 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 									junkAttr.text += attr.text;
 								} else {
 									junkAttr = new Attr(attr, attr.text);
-									junkAttr.fc = c;
 									junkAttr.junk = true;
 									furiAttrs.push(junkAttr);
 								}
@@ -6307,7 +6294,6 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 			
 			let scripts = [];
 			for (let i = 0; i < group.lineCount; i++) {
-				let start = group.smis[0].start;
 				if (!group.c1[i] || !group.c2[i]) {
 					let script = `0,,${group.smis.length},line${i},`;
 					const attrs = group.smis[0].lineAttrs[i];
@@ -6326,222 +6312,112 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 				}
 				const c1 = `${group.c1[i].substring(4,6)}${group.c1[i].substring(2,4)}${group.c1[i].substring(0,2)}`;
 				const c2 = `${group.c2[i].substring(4,6)}${group.c2[i].substring(2,4)}${group.c2[i].substring(0,2)}`;
-				let script = `0,,${group.smis.length},line${i},{\\c&H${c1}&\\2c&H${c2}&}`;
-				let lastFilled = "";
-				let lastChar = null;
-				group.smis.forEach((smi) => {
-					let filled = "";
-					const attrs = smi.lineAttrs[i];
-					for (let j = 0; j < attrs.length; j++) {
-						const attr = attrs[j];
-						if (attr.attrs) {
-							for (let k = 0; k < attr.attrs.length; k++) {
-								if (attr.attrs[k].fc == group.c2[i]) {
+				{	// 일반 노래방 자막
+					let start = group.smis[0].start;
+					let script = `0,,${group.smis.length},line${i},{\\c&H${c1}&\\2c&H${c2}&}`;
+					let lastFilled = "";
+					let lastChar = null;
+					group.smis.forEach((smi) => {
+						let filled = "";
+						const attrs = smi.lineAttrs[i];
+						for (let j = 0; j < attrs.length; j++) {
+							const attr = attrs[j];
+							if (attr.attrs) {
+								for (let k = 0; k < attr.attrs.length; k++) {
+									if (attr.attrs[k].fc == group.c2[i]) {
+										break;
+									}
+									filled += attr.attrs[k].text;
+								}
+							} else {
+								if (attr.fc == group.c2[i]) {
 									break;
 								}
-								filled += attr.attrs[k].text;
+								filled += attr.text;
 							}
-						} else {
+						}
+						if (filled == lastFilled) {
+							return;
+						}
+						if (lastChar) {
+							script += `{\\${k}${Math.round((smi.start - start) / 10)}}${lastChar}`;
+						}
+						lastChar = filled.substring(lastFilled.length);
+						lastFilled = filled;
+						start = smi.start;
+					});
+					if (lastChar) {
+						script += `{\\${k}${Math.round((group.end - start) / 10)}}${lastChar}`;
+					}
+					scripts.push(script.replaceAll("}{", ""));
+				}
+				if (group.hasFurigana) {
+					// 노래방 자막 후리가나
+					let start = group.smis[0].start;
+					let script = `0,,${group.smis.length},line${i},{\\c&H${c1}&\\2c&H${c2}&\\fscy50}`;
+					let status = 0; // 최초: 0 / 일반: 1 / 후리가나: 2
+					let lastFilledChar = "";
+					let lastFilledJunk = "";
+					let lastChar = null;
+					let lastJunk = null;
+					
+					group.smis.forEach((smi) => {
+						let filledChar = "";
+						let filledJunk = "";
+						const attrs = smi.furiAttrs[i];
+						for (let j = 0; j < attrs.length; j++) {
+							const attr = attrs[j];
 							if (attr.fc == group.c2[i]) {
 								break;
 							}
-							filled += attr.text;
+							if (attr.junk) {
+								filledJunk += attr.text;
+							} else {
+								filledChar += attr.text;
+							}
 						}
+						if (filledJunk != lastFilledJunk
+						 || filledChar != lastFilledChar) { // 바뀐 게 있으면
+							// 이전 부분 채우기
+							if (lastJunk && (filledChar != lastFilledChar)) {
+								script += `{${ status==1 ? "" : "\\alpha&HFF&" }${ status==2 ? "\\fscx100" : "" }\\k${Math.round((smi.start - start) / 10)}}${lastJunk}`;
+								status = 1;
+								lastJunk = "";
+								lastChar = "";
+								start = smi.start;
+							} else if (lastChar) {
+								script += `{${ status==2 ? "" : "\\fscx50\\alpha" }\\${k}${Math.round((smi.start - start) / 10)}}${lastChar}`;
+								status = 2;
+								lastJunk = "";
+								lastChar = "";
+								start = smi.start;
+							}
+							// 현재 부분 기억하기
+							if (filledJunk != lastFilledJunk) {
+								lastJunk = filledJunk.substring(lastFilledJunk.length);
+								lastFilledJunk = filledJunk;
+							} else {
+								lastChar = filledChar.substring(lastFilledChar.length);
+								lastFilledChar = filledChar;
+							}
+						}
+					});
+					// 마지막 부분 채우기
+					if (lastJunk) {
+						script += `{${ status==1 ? "" : "\\alpha&HFF&" }${ status==2 ? "\\fscx100" : "" }\\k${Math.round((group.end - start) / 10)}}${lastJunk}`;
+						status = 1;
+						lastJunk = "";
+					} else if (lastChar) {
+						script += `{${ status==2 ? "" : "\\fscx50\\alpha" }\\${k}${Math.round((group.end - start) / 10)}}${lastChar}`;
+						status = 2;
+						lastChar = "";
 					}
-					if (filled == lastFilled) {
-						return;
-					}
-					if (lastChar) {
-						script += `{\\${k}${Math.round((smi.start - start) / 10)}}${lastChar}`;
-					}
-					lastChar = filled.substring(lastFilled.length);
-					lastFilled = filled;
-					start = smi.start;
-				});
-				if (lastChar) {
-					script += `{\\${k}50}}${lastChar}`;
+					scripts.push(script.replaceAll("}{", "") + "\N　{}");
 				}
-				scripts.push(script.replaceAll("}{", ""));
 			}
-			console.log("scripts", scripts);
 			group.smis[0].text = `<!--\n${ scripts.join("\n") }\n-->\n` + group.smis[0].text;
 		});
 	}
-	
-	/*
-	let group = { lines: [] };
-	
-	smiFile.body.forEach((smi) => {
-		const lines = smi.text.split(/<br>/gi);
-		for (let i = 0; i < lines.length; i++) {
-			let text = "";
-			let step = -1;
-			const attrs = Smi.toAttrs(lines[i]);
-			let lastFc = ""; // 비활성 색상 확인
-			for (let j = attrs.length - 1; j >= 0; j--) {
-				if (attrs[j].text) {
-					lastFc = attrs[j].fc;
-					break;
-				}
-			}
-			attrs.forEach((attr) => {
-				if (attr.attrs) {
-					// RUBY 태그는 이중으로 들어감
-					attr.attrs.forEach((attr) => {
-						if (step < 0 && attr.text && lastFc == attr.fc) {
-							step = text.length;
-						}
-						text += attr.text;
-					});
-				} else if (attr.text) {
-					if (step < 0 && attr.text && lastFc == attr.fc) {
-						step = text.length;
-					}
-					text += attr.text;
-				}
-			});
-			
-			lines[i] = { attrs: attrs, text: text, step: (step < 0 ? 0 : step) };
-		}
-		let keep = (group.lines.length == lines.length);
-		if (keep) {
-			// 줄 수가 같을 때
-			for (let i = 0; i < lines.length; i++) {
-				if (group.lines[i].text != lines[i].text) {
-					// 태그를 제외한 텍스트가 달라졌으면 새 그룹
-					keep = false;
-					break;
-				}
-			}
-		}
-		if (keep) {
-			smi.steps = [];
-			smi.lines = [];
-			lines.forEach((line, i) => {
-				// 최종적으론 해당 그룹 마지막 싱크의 색상값을 구함
-				line.attrs.forEach((attr) => {
-					if (attr.attrs) {
-						attr.attrs.forEach((attr) => {
-							group.lines[i].fcTo = attr.fc;
-						});
-						return;
-					}
-					if (attr.fc) {
-						group.lines[i].fcTo = attr.fc;
-						return;
-					}
-				});
-				smi.steps.push(line.step);
-				smi.lines.push(line.attrs); // TODO: 일단 RUBY 태그 무시
-			});
-			group.smis.push(smi);
-			
-		} else {
-			smi.steps = [];
-			smi.lines = [];
-			lines.forEach((line) => {
-				smi.steps.push(line.step);
-				const simpleAttrs = [];
-				let lastAttr = null;
-				let fc = null; // 마지막 색상 기억
-				line.attrs.forEach((attr) => {
-					if (attr.attrs) {
-						// RUBY 태그는 이중으로 들어감
-						fc = attr.attrs[attr.attrs.length - 1].fc;
-						for (let i = 0; i < attr.attrs.length; i++) {
-							attr.attrs[0].text += attr.attrs[i].text;
-						}
-						for (let i = 0; i < attr.furigana.length; i++) {
-							attr.furigana[0].text += attr.furigana[i].text;
-						}
-						attr.attrs.length = 1;
-						attr.furigana.length = 1;
-					} else if (attr.fc) {
-						fc = attr.fc;
-					}
-					if (lastAttr) {
-						if (attr.attrs) {
-							// TODO: RUBY 태그는 별도로 처리..가 될지 모르겠네..........
-							simpleAttrs.push(last = attr);
-						} else {
-							// 이외에는 색상태그 무시하고 한 덩어리로 처리
-							last.text += attr.text;
-						}
-					} else {
-						simpleAttrs.push(attr);
-					}
-				});
-				smi.lines.push(line.attrs = simpleAttrs);
-				line.fcFrom = fc;
-			});
-			groups.push(group = {
-					lines: lines
-				,	smis: [smi]
-			});
-		}
-	});
-	
-	const k = kf ? 'kf' : 'k';
-	groups.forEach((group, g) => {
-		if (group.smis.length < 2) return;
-		
-		group.lines.forEach((line, i) => {
-			group.smis.forEach((smi) => {
-				let step = line.text.length;
-				const attrs = smi.lines[i];
-				for (let j = attrs.length - 1; j >= 0; j--) {
-					if (!attrs[j].text) continue;
-					if (attrs[j].fc != line.fcFrom) break;
-					step -= attrs[j].text.length;
-				}
-				smi.steps[i] = step;
-			});
-			line.kText = "";
-		});
-		
-		let lastStart = group.smis[0].start;
-		let lastSteps = [];
-		group.lines.forEach((line) => { lastSteps.push(0); });
-		let steps = group.smis[0].steps;
-		group.smis.forEach((smi) => {
-			group.lines.forEach((line, i) => {
-				if (steps[i] < smi.steps[i]) {
-					line.kText += `{\\${k}${Math.round((smi.start - lastStart) / 10) }}` + line.text.substring(lastSteps[i], steps[i]);
-					lastSteps[i] = steps[i];
-					steps[i] = smi.steps[i];
-					lastStart = smi.start;
-				}
-			});
-		});
-		let comment = "<!-- ASS\n";
-		group.lines.forEach((line, i) => {
-			if (lastSteps[i] == 0) {
-				delete line.fcFrom;
-				delete line.fcTo;
-				delete line.kText;
-				comment += `0,,${group.smis.length},line${i},` + line.text + "\n";
-				return;
-			}
-			const remains = line.text.substring(lastSteps[i]);
-			if (remains) {
-				let length = group.smis[group.smis.length - 1].start - lastStart;
-				if (g + 1 < groups.length) {
-					length = groups[g + 1].smis[0].start - lastStart;
-				}
-				line.kText += `{\\${k}${ Math.round((length) / 10) }}` + remains;
-			}
-			if (line.fcFrom && line.fcTo) {
-				const fcTo   = `${line.fcTo  .substring(4,6)}${line.fcTo  .substring(2,4)}${line.fcTo  .substring(0,2)}`;
-				const fcFrom = `${line.fcFrom.substring(4,6)}${line.fcFrom.substring(2,4)}${line.fcFrom.substring(0,2)}`;
-				comment += `0,,${group.smis.length},line${i},` + (`{\\c&H${fcTo}&\\2c&H${fcFrom}&}` + line.kText).replaceAll("}{", "") + "\n";
-			} else {
-				comment += `0,,${group.smis.length},line${i},` + line.kText + "\n";
-			}
-		});
-		comment += "-->\n";
-		group.smis[0].text = comment + group.smis[0].text;
-	});
-	*/
 	
 	const smis = [];
 	groups.forEach((group) => {
