@@ -6090,7 +6090,7 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 				if (lastLineTexts.length == lines.length) {
 					for (let i = 0; i < lines.length; i++) {
 						Subtitle._tmp.innerHTML = lines[i];
-						if (Subtitle._tmp.innerText != lastLineTexts[i]) {
+						if (Subtitle._tmp.innerText.trim() != lastLineTexts[i]) {
 							newGroup = true;
 							break;
 						}
