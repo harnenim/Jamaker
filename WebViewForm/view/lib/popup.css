@@ -129,3 +129,44 @@ table, th, td {
 td {
 	background: #fff;
 }
+
+/******* color *******/
+
+html, body {
+	background: var(--color-background);
+	color: var(--color-text);
+}
+input, select, textarea {
+	background: var(--color-editor);
+	border-color: var(--color-tabBorder);
+	color: var(--color-text);
+}
+fieldset {
+	border-color: var(--color-tab);
+}
+button {
+	border-color: var(--color-tabBorder);
+	background: var(--color-selector-80);
+	color: var(--color-text);
+}
+button:hover {
+	border-color: #0178d7;
+	background: #e5f1fb;
+	color: #000;
+}
+button:focus {
+	border-color: #005499;
+	background: #cce4f7;
+	color: #000;
+}
+input:focus,
+select:focus,
+textarea:focus {
+	border-color: #06a;
+}
+table, th, td {
+	border-color: var(--color-border);
+}
+td {
+	background: var(--color-editor);
+}

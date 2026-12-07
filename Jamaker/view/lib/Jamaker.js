@@ -2729,16 +2729,41 @@ window.setSetting = function(setting, initial=false) {
 			c.fill();
 			disabled = SmiEditor.canvas.toDataURL();
 		}
-		fetch("lib/Jamaker.color.css").then(async (response) => {
-			let preset = await response.text();
+		{
 			let styleColor = document.getElementById("styleColor");
 			if (!styleColor) {
 				document.head.append(styleColor = document.createElement("style"));
 				styleColor.id = "styleColor";
 			}
 			
+			let preset = `:root {
+`		+	`	--color-background   : [background];
+`		+	`	--color-background-00: [background]00;
+`		+	`	--color-selector     : [selector];
+`		+	`	--color-border       : [border];
+`		+	`	--color-tab          : [tab];
+`		+	`	--color-tabBorder    : [tabBorder];
+`		+	`	--color-tabBorder-7f : [tabBorder]7f;
+`		+	`	--color-editor       : [editor];
+`		+	`	--color-editor-7f    : [editor]7f;
+`		+	`	--color-text         : [text];
+`		+	`	--color-text-22      : [text]22;
+`		+	`	--color-hover        : [hover];
+`		+	`	--color-notSaved     : [notSaved];
+`		+	`	--color-notSaved-aa  : [notSaved]aa;
+`		+	`	--color-syncBorder   : [syncBorder];
+`		+	`	--color-syncError    : [syncError];
+`		+	`	--color-syncEqual    : [syncEqual];
+`		+	`	--color-editorHL     : [editorHL];
+`		+	`	--color-editorHL-00  : [editorHL]00;
+`		+	`	--color-editorHL-af  : [editorHL]af;
+`		+	`	--color-editorHL-ff  : [editorHL]ff;
+`		+	`	--url-button: [button];
+`		+	`	--url-button-disabled: [buttonDisabled];
+`		+	`}`;
+			
 			if (button.length) {
-				preset = preset.replaceAll("[button]", button).replaceAll("[buttonDisabled]", disabled);
+				preset = preset.replaceAll("[button]", `url("${button}")`).replaceAll("[buttonDisabled]", `url("${disabled}")`);
 				document.body.classList.add   ("classic-scrollbar");
 			} else {
 				document.body.classList.remove("classic-scrollbar");
@@ -2796,9 +2821,9 @@ window.setSetting = function(setting, initial=false) {
 					return editors;
 				});
 			} else {
-				setStyleWithHighlight()
+				setStyleWithHighlight();
 			}
-		});
+		}
 		
 		if (SmiEditor.Finder && SmiEditor.Finder.window) {
 			if (SmiEditor.Finder.window.iframe?.contentWindow?.setColor) {
@@ -2812,8 +2837,8 @@ window.setSetting = function(setting, initial=false) {
 		}
 	}
 	if (initial || (oldSetting.size != setting.size)) {
-		fetch("lib/Jamaker.size.css").then(async (response) => {
-			let preset = await response.text();
+		{
+			let preset = `:root { --base-size: 20px; }`;
 			
 			let styleSize = document.getElementById("styleSize");
 			if (!styleSize) {
@@ -2829,7 +2854,7 @@ window.setSetting = function(setting, initial=false) {
 			tabs.forEach((tab) => {
 				tab.updateHoldSelector();
 			});
-		});
+		}
 		
 		// 찾기/바꾸기 내재화했을 경우
 		if (SmiEditor.Finder?.window?.iframe?.contentWindow?.setSize) {
@@ -6151,9 +6176,9 @@ window.setAssKaraokeFromSmi = function(kf=false) {
 				for (let i = 0; i < group.lineCount; i++) {
 					let maxAttrCount = 1;
 					for (let j = 0; j < group.smis.length; j++) {
-						let count = group.smis[j].lineAttrs[i].length;
-						if (count == 1 && group.smis[j].lineAttrs[i].attrs) {
-							count = group.smis[j].lineAttrs[i].attrs.length;
+						let count = group.smis[j].lineAttrs.length;
+						if (count == 1 && group.smis[j].lineAttrs[0].attrs) {
+							count = group.smis[j].lineAttrs[0].attrs.length;
 						}
 						if (count > 1) {
 							maxAttrCount = count;

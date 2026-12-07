@@ -266,16 +266,22 @@ Progress.set = (selector, ratio, unit="calc([ratio] * 100%)") => {
 }
 
 function setColor(color) {
-	fetch("lib/popup.color.css").then(async (response) => {
-		let preset = await response.text();
-		for (let name in color) {
-			preset = preset.replaceAll(`[${name}]`, color[name]);
+	let preset = `:root {
+`		+	`	--color-background   : [background];
+`		+	`	--color-text         : [text];
+`		+	`	--color-editor       : [editor];
+`		+	`	--color-tabBorder    : [tabBorder];
+`		+	`	--color-tab          : [tab];
+`		+	`	--color-selector-80  : [selector]80;
+`		+	`	--color-border       : [border];
+`		+	`}`;
+	for (let name in color) {
+		preset = preset.replaceAll(`[${name}]`, color[name]);
+	}
+	if (!window._style) {
+		if (!(_style = document.getElementById("styleColor"))) {
+			document.head.append(_style = document.createElement("style"));
 		}
-		if (!window._style) {
-			if (!(_style = document.getElementById("styleColor"))) {
-				document.head.append(_style = document.createElement("style"));
-			}
-		}
-		_style.innerHTML = preset;
-	});
+	}
+	_style.innerHTML = preset;
 }
