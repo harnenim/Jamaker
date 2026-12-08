@@ -52,7 +52,7 @@ window.Tab = function(text, path) {
 	this.holdResizer  = this.area.querySelector(".hold-resizer");
 	this.holds = [];
 	this.holdIndex = 0;
-	this.lastHold = 1;
+	this.lastHold = 1; // 홀드 전환 단축키 관련
 	this.path = path;
 	
 	const tab = this;
@@ -66,6 +66,7 @@ window.Tab = function(text, path) {
 			}
 			
 			if (!Subtitle.video.path) {
+				// 동영상 파일이 열려있지 않을 때만 FS 주석의 프레임 싱크 값 가져옴 
 				if (hold.fs) {
 					Subtitle.video.fs = hold.fs;
 					if (hold.kfs) {
@@ -107,7 +108,7 @@ window.Tab = function(text, path) {
 				} else {
 					assHold.selector.classList.add   ("not-saved");
 				}
-				tabs[1].innerText = "Events" + ((this.syncs.length > 0) ? `(${this.syncs.length})` : "");
+				tabs[1].innerText = ((this.syncs.length > 0) ? `Events(${this.syncs.length})` : "Events");
 				tab.onChangeSaved();
 			};
 			const resEditor = assHold.area.querySelector(".tab-ass-resolution");
@@ -173,12 +174,13 @@ window.Tab = function(text, path) {
 				modal.showModal();
 			});
 			
-			tab.autoTh = tab.area.querySelectorAll(".ass-tab-selector .th")[2];
+			tab.autoTh = tab.area.querySelectorAll(".ass-tab-selector .th")[2]; // 0: 추가 정보 / 1: Events / 2: Automation
 			tab.autoThs = tab.area.querySelector(".automation-selector .ths");
 			tab.aBodies = tab.area.querySelector(".automation-bodies");
 			tab.autoThs.addEventListener("click", (e) => {
 				let th = e.target.closest(".btn-close-tab");
 				if (th) {
+					// 탭 삭제
 					confirm("삭제하시겠습니까?", () => {
 						th = th.parentNode;
 						const aBody = eData(th).body;
@@ -189,11 +191,12 @@ window.Tab = function(text, path) {
 						}
 						th.remove();
 						aBody.remove();
-						tab.autoTh.innerText = `Automation(${this.autoThs.children.length})`;
+						tab.autoTh.innerText = (this.autoThs.children.length ? `Automation(${this.autoThs.children.length})` : "Automation");
 					});
 					e.stopPropagation();
 					return;
 				}
+				// 탭 선택
 				th = e.target.closest(".th");
 				const selected = tab.autoThs.querySelector(".selected");
 				if (selected) {
@@ -250,10 +253,13 @@ window.Tab = function(text, path) {
 				let strFrameSyncs = info.get("FrameSyncs");
 				if (strFrameSyncs) {
 					frameSyncs = strFrameSyncs.split(",");
-					if (isFinite(frameSyncs[0])) {
+					try {
 						for (let i = 0; i < frameSyncs.length; i++) {
 							frameSyncs[i] = Number(frameSyncs[i]);
 						}
+					} catch(e) {
+						// 숫자가 아닌 값이 들어오면 안 됨
+						frameSyncs = [];
 					}
 				}
 			}
@@ -261,7 +267,7 @@ window.Tab = function(text, path) {
 			assHold.assEditor.update();
 			
 		} else {
-			// ASS용 파일 아니어도 값은 채워둠
+			// ASS용 파일 아니어도 기본값은 채워둠
 			tab.area.querySelector("div.tab-ass-appends input.inputPlayResX").value = Subtitle.video.width;
 			tab.area.querySelector("div.tab-ass-appends input.inputPlayResY").value = Subtitle.video.height;
 			tab.area.querySelector(".tab-ass-appends textarea").value = setting.newAssAppends;
@@ -272,7 +278,7 @@ window.Tab = function(text, path) {
 		}
 		
 		holds[0].frameSyncs = frameSyncs;
-		tab.addHold(holds[0], true, true);
+		tab.addHold(holds[0], true, true); // 메인 홀드 활성화 상태로 탭 생성
 		for (let i = 1; i < holds.length; i++) {
 			holds[i].frameSyncs = frameSyncs;
 			tab.addHold(holds[i], false, false);
@@ -306,12 +312,9 @@ window.Tab = function(text, path) {
 						}
 					}
 					if (!exist) {
-						// 없으면 ASS 추가 스크립트에 홀드 스타일 넣기
-						const style = SmiFile.toAssStyle(hold.style);
-						style.Name = hold.name;
-						
+						// 없으면 ASS 추가 스크립트에 삭제한 홀드 스타일 보존
 						const appendFile = new AssFile(tab.area.querySelector(".tab-ass-appends textarea").value);
-						appendFile.getStyles().body.push(style);
+						appendFile.getStyles().body.push(hold.getAssStyle());
 						tab.area.querySelector(".tab-ass-appends textarea").value = appendFile.toText();
 					}
 				}
@@ -365,7 +368,6 @@ window.Tab = function(text, path) {
 		
 		e.stopPropagation();
 		eData(el.parentNode).hold.rename();
-		
 	});
 	
 	eData(tab.holdResizer, { owner: tab });
@@ -388,7 +390,7 @@ Tab.prototype.setAutomations = function(list) {
 		list.forEach((item) => {
 			self.addAutomation(item);
 		});
-		this.autoThs.querySelector(".th").click();
+		this.autoThs.querySelector(".th").click(); // 첫 번째 탭 선택
 	}
 }
 Tab.prototype.addAutomation = function(item) {
@@ -465,49 +467,49 @@ Tab.prototype.addAutomation = function(item) {
 		cm.setValue(item.script);
 	} else {
 		cm.setValue(
-				"/*\n"
-			+	"적용 대상 스타일 중 \k/\kf가 들어있는 이벤트에 대해 스크립트를 실행합니다.\n"
-			+	"\n"
-			+	"forLine(origin, info) 함수는 해당 이벤트 대해 1회 실행되며\n"
-			+	"origin에는 ASS 이벤트 원본값이 들어옵니다.\n"
-			+	"origin.Start/End가 아닌 origin.start/end로 ms 단위 싱크값을 다룰 수 있습니다.\n"
-			+	"\n"
-			+	"forChar(origin, info, kStart, k, i) 함수는 k/kf로 구분한 각 조각에 대해 실행됩니다.\n"
-			+	"\n"
-			+	"info의 값은 다음과 같습니다.\n"
-			+	"{	x: 문자열의 좌측 좌표\n"
-			+	",	y: 문자열의 상단 좌표\n"
-			+	",	ks: [k/kf로 구분한 조각에 대한 배열]\n"
-			+	"};\n"
-			+	"ks 배열에 들어가는 객체의 값은 다음과 같습니다.\n"
-			+	"{	time: k/kf의 시간값(1/100초 단위)\n"
-			+	",	text: 해당 조각의 문자열\n"
-			+	",	top: 해당 조각의 info.y 기준 상대 좌표\n"
-			+	",	left: 해당 조각의 info.x 기준 상대 좌표\n"
-			+	",	width: 해당 조각의 좌우 폭\n"
-			+	"}\n"
-			+	"kStart는 origin.start에 앞선 시간값을 누적한, 현재 조각의 시간값입니다.\n"
-			+	"i는 현재 조각의 번호이며, k는 info.ks[i]와 같습니다.\n"
-			+	"\n"
-			+	"new AssEvent(start, end, style, text) 형태로 이벤트를 생성할 수 있습니다.\n"
-			+	"\n"
-			+	"이곳에서 생성된 이벤트에는 Effect 값에 jmk가 붙으며, ASS 역반영 시 예외 처리됩니다.\n"
-			+	"*/\n"
-			+	"forLine = function(origin) {\n"
-			+	"	events.push(origin);\n"
-			+	"}\n"
-			+	"forChar = function(origin, info, kStart, k, i) {\n"
-			+	"	events.push(new AssEvent(kStart, origin.end, '스타일'\n"
-			+	"		,	`{\\\\an2\\\\pos(${info.x + k.left + k.width/2},${info.y + style.Fontsize})}`\n"
-			+	"		+	k.text\n"
-			+	"	));\n"
-			+	"}\n"
-			+	"/*\n"
-			+	"항상 같은 결과의 난수가 필요한 경우엔 자체 rand 함수를 쓸 수 있습니다.\n"
-			+	"rand(index) / rand(index, max) / rand(index, min, max) 형태로 쓸 수 있으며\n"
-			+	"min 이상 max 이하의 정수를 반환합니다.\n"
-			+	"기본값은 min=0, max=100입니다.\n"
-			+	"*/"
+			`/*
+			적용 대상 스타일 중 \k/\kf가 들어있는 이벤트에 대해 스크립트를 실행합니다.
+			
+			forLine(origin, info) 함수는 해당 이벤트 대해 1회 실행되며
+			origin에는 ASS 이벤트 원본값이 들어옵니다.
+			origin.Start/End가 아닌 origin.start/end로 ms 단위 싱크값을 다룰 수 있습니다.
+			
+			forChar(origin, info, kStart, k, i) 함수는 k/kf로 구분한 각 조각에 대해 실행됩니다.
+			
+			info의 값은 다음과 같습니다.
+			{	x: 문자열의 좌측 좌표
+			,	y: 문자열의 상단 좌표
+			,	ks: [k/kf로 구분한 조각에 대한 배열]
+			};
+			ks 배열에 들어가는 객체의 값은 다음과 같습니다.
+			{	time: k/kf의 시간값(1/100초 단위)
+			,	text: 해당 조각의 문자열
+			,	top: 해당 조각의 info.y 기준 상대 좌표
+			,	left: 해당 조각의 info.x 기준 상대 좌표
+			,	width: 해당 조각의 좌우 폭
+			}
+			kStart는 origin.start에 앞선 시간값을 누적한, 현재 조각의 시간값입니다.
+			i는 현재 조각의 번호이며, k는 info.ks[i]와 같습니다.
+			
+			new AssEvent(start, end, style, text) 형태로 이벤트를 생성할 수 있습니다.
+			
+			이곳에서 생성된 이벤트에는 Effect 값에 jmk가 붙으며, ASS 역반영 시 예외 처리됩니다.
+			*/
+			forLine = function(origin) {
+				events.push(origin);
+			}
+			forChar = function(origin, info, kStart, k, i) {
+				events.push(new AssEvent(kStart, origin.end, '스타일'
+					,	\`{\\\\an2\\\\pos(\${info.x + k.left + k.width/2},\${info.y + style.Fontsize})}\`
+					+	k.text
+				));
+			}
+			/*
+			항상 같은 결과의 난수가 필요한 경우엔 자체 rand 함수를 쓸 수 있습니다.
+			rand(index) / rand(index, max) / rand(index, min, max) 형태로 쓸 수 있으며
+			min 이상 max 이하의 정수를 반환합니다.
+			기본값은 min=0, max=100입니다.
+			*/`.replaceAll("\n\t\t\t", "\n")
 		);
 	}
 	cm.setCursor(0);
@@ -588,7 +590,7 @@ function refreshAutoCompleteForAss() {
 		}
 	}
 	
-	SmiEditor.autoComplete["\\"] = ['\\', [
+	SmiEditor.autoComplete['\\'] = ['\\', [
 			'\\c&HAAAAAA&'
 		,	'\\1a&H3F&'
 		,	'\\bord'
@@ -662,6 +664,7 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 		hold.selector.classList.add("main", "selected");
 		const tab = this;
 		hold.afterRender = function() {
+			// 메인 홀드는 렌더링 후 <SAMI> 태그 변환 설정 확인
 			const match = /<sami( [^>]*)*>/gi.exec(hold.getValue());
 			
 			let withSmi = false;
@@ -671,11 +674,12 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 			if (match && match[1]) {
 				const attrs = match[1].split(" ");
 				attrs.forEach((attr) => {
-					if (attr.toUpperCase() == "SRT") {
+					const uAttr = attr.toUpperCase();
+					if (uAttr == "SRT") {
 						withSrt = attr;
-					} else if (attr.toUpperCase() == "SMI" || attr.toUpperCase() == "SAMI") {
+					} else if (uAttr == "SMI" || uAttr == "SAMI") {
 						withSmi = attr;
-					} else if (attr.toUpperCase() == "ASS" || attr.toUpperCase() == "SSA") {
+					} else if (uAttr == "ASS" || uAttr == "SSA") {
 						withAss = attr;
 					}
 				});
@@ -683,13 +687,16 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 			tab.withSmi = withSmi;
 			tab.withSrt = withSrt;
 			if (tab.withAss != withAss) {
+				// ASS 변환 설정 바뀌었을 때 동작
 				if (tab.withAss = withAss) {
+					// ASS 변환 활성화 시
 					tab.area.classList.add("ass");
 					tab.updateHoldSelector();
 					tab.holds.forEach((hold) => {
 						hold.style.withAss = true;
 					});
 				} else {
+					// ASS 변환 비활성화 시
 					tab.area.classList.remove("ass");
 					tab.updateHoldSelector();
 					tab.holds.forEach((hold) => {
@@ -700,6 +707,7 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 		}
 		
 	} else {
+		// 메인 홀드 외엔 삭제/이동 버튼 추가
 		hold.area.style.display = "none";
 		const btnArea = document.createElement("div");
 		btnArea.classList.add("area-btn-hold");
@@ -722,12 +730,8 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 			btnArea.append(btn);
 		}
 		hold.selector.append(btnArea);
-		
-		// 홀드 생성 직후에 숨기면 스크롤바 렌더링이 문제 생김
-		// 최초 로딩 시 메인 홀드만 보이는 상태에서 사용상 문제는 없음
-		//hold.area.style.display = "none";
 	}
-	{
+	{	// 홀드 스타일 에디터
 		{	const btn = document.createElement("button");
 			btn.type = "button";
 			btn.classList.add("btn-hold-style");
@@ -1027,32 +1031,33 @@ SmiEditor.prototype.refreshStyle = function() {
 			this.assStyle = new AssPart("V4+ Styles", AssPart.StylesFormat);
 			this.assStyle.body.push({});
 		}
-		const style = SmiFile.toAssStyle(this.style);
-		style.Name = this.area.classList.contains("main") ? "Default" : this.name;
-		this.assStyle.body[0] = style;
+		this.assStyle.body[0] = this.getAssStyle();
 		this.preview.querySelector("textarea[name=script]").value = (this.assStyle.toText() + "\n"); // 블록지정 편의성을 위해 줄바꿈 추가
 	}
 	
 	this.afterChangeSaved(this.isSaved());
 }
+SmiEditor.prototype.getAssStyle = function(assStyle) {
+	const style = SmiFile.toAssStyle(this.style, assStyle);
+	style.Name = (this.pos == 0 ? "Default" : this.name);
+	return style;
+}
 
 SmiEditor.prototype._redo = SmiEditor.prototype.redo;
 SmiEditor.prototype.redo = function(e) {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
-		// 스타일/ASS 편집기에선 기본 동작
+	if (this.area.classList.contains("style")) {
+		// 스타일 편집기에선 기본 동작
 		return;
 	}
 	this._redo();
 }
 SmiEditor.prototype._undo = SmiEditor.prototype.undo;
 SmiEditor.prototype.undo = function(e) {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
-		// 스타일/ASS 편집기에선 기본 동작
+	if (this.area.classList.contains("style")) {
+		// 스타일 편집기에선 기본 동작
 		return;
 	}
-		this._undo();
+	this._undo();
 }
 
 SmiEditor.prototype._insertSync = SmiEditor.prototype.insertSync;
@@ -1060,8 +1065,8 @@ SmiEditor.prototype.insertSync = function(mode=0) {
 	// 스타일 편집일 때 무시
 	if (this.area.classList.contains("style")) return;
 	
-	// ASS 편집일 때 동작
-	if (this.isAssHold || this.area.classList.contains("ass")) {
+	// ASS 추가 스크립트일 때 동작
+	if (this.isAssHold) {
 		// 선택된 객체 찾기
 		const itemView = document.activeElement.closest(".item");
 		if (!itemView) return;
@@ -1081,20 +1086,15 @@ SmiEditor.prototype.insertSync = function(mode=0) {
 		return;
 	}
 	
-	// 일반 SMI 동작
+	// SMI 에디터 동작
 	this._insertSync(mode);
 }
 SmiEditor.prototype._reSync = SmiEditor.prototype.reSync;
 SmiEditor.prototype.reSync = function(sync, limitRange=false) {
-	// 스타일 편집일 때 무시
-	if (this.area.classList.contains("style")) return;
+	// ASS 추가 스크립트 or 스타일 편집일 때 무시
+	if (this.isAssHold || this.area.classList.contains("style")) return;
 	
-	if (this.isAssHold) {
-		alert("ASS 에디터에선 사용하실 수 없습니다.");
-		return;
-	}
-	
-	// 일반 SMI 동작
+	// SMI 에디터 동작
 	if (!sync) {
 		sync = SmiEditor.getSyncTime();
 	}
@@ -1103,8 +1103,9 @@ SmiEditor.prototype.reSync = function(sync, limitRange=false) {
 }
 SmiEditor.prototype._toggleSyncType = SmiEditor.prototype.toggleSyncType;
 SmiEditor.prototype.toggleSyncType = function() {
-	// 스타일 편집일 때 무시
-	if (this.area.classList.contains("style")) return;
+	// ASS 추가 스크립트 or 스타일 편집일 때 무시
+	if (this.isAssHold || this.area.classList.contains("style")) return;
+	
 	// SMI 에디터 동작
 	this._toggleSyncType();
 }
@@ -1113,7 +1114,7 @@ SmiEditor.prototype.moveToSync = function(add=0) {
 	// 스타일 편집일 때 무시
 	if (this.area.classList.contains("style")) return;
 	
-	// ASS 편집일 때 동작
+	// ASS 추가 스크립트일 때 동작
 	if (this.isAssHold) {
 		// 선택된 객체 찾기
 		const itemView = document.activeElement.closest(".item");
@@ -1133,8 +1134,7 @@ SmiEditor.prototype.moveToSync = function(add=0) {
 SmiEditor.prototype._getText = SmiEditor.prototype.getText;
 SmiEditor.prototype.getText = function(forced) {
 	if (!forced) {
-		if (this.area.classList.contains("style")
-		 || this.area.classList.contains("ass")) {
+		if (this.area.classList.contains("style")) {
 			alert("SMI 에디터 모드가 아닙니다.");
 			throw new Error("SMI 에디터 모드 아님");
 			return;
@@ -1144,8 +1144,7 @@ SmiEditor.prototype.getText = function(forced) {
 }
 SmiEditor.prototype._setText = SmiEditor.prototype.setText;
 SmiEditor.prototype.setText = function(text, selection) {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
+	if (this.area.classList.contains("style")) {
 		alert("SMI 에디터 모드가 아닙니다.");
 		return;
 	}
@@ -1153,8 +1152,7 @@ SmiEditor.prototype.setText = function(text, selection) {
 }
 SmiEditor.prototype._getLine = SmiEditor.prototype.getLine;
 SmiEditor.prototype.getLine = function() {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
+	if (this.area.classList.contains("style")) {
 		alert("SMI 에디터 모드가 아닙니다.");
 		throw new Error("SMI 에디터 모드 아님");
 		return;
@@ -1163,8 +1161,8 @@ SmiEditor.prototype.getLine = function() {
 }
 SmiEditor.prototype._setLine = SmiEditor.prototype.setLine;
 SmiEditor.prototype.setLine = function(text, selection) {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
+	if (this.isAssHold) return;
+	if (this.area.classList.contains("style")) {
 		alert("SMI 에디터 모드가 아닙니다.");
 		return;
 	}
@@ -1172,6 +1170,7 @@ SmiEditor.prototype.setLine = function(text, selection) {
 }
 SmiEditor.prototype._inputText = SmiEditor.prototype.inputText;
 SmiEditor.prototype.inputText = function(text, standCursor) {
+	if (this.isAssHold) return;
 	if (this.area.classList.contains("ass")) {
 		alert("SMI 에디터 모드가 아닙니다.");
 		return;
@@ -1202,14 +1201,15 @@ SmiEditor.prototype.inputText = function(text, standCursor) {
 }
 SmiEditor.prototype._tagging = SmiEditor.prototype.tagging;
 SmiEditor.prototype.tagging = function(input, standCursor) {
-	if (this.area.classList.contains("style")
-	 || this.area.classList.contains("ass")) {
+	if (this.isAssHold) return;
+	if (this.area.classList.contains("style")) {
 		alert("SMI 에디터 모드가 아닙니다.");
 		return;
 	}
 	this._tagging(input, standCursor);
 }
 
+// 홀드 선택기 위치 재정렬
 Tab.prototype.updateHoldSelector = function() {
 	if (!this.withAss && this.holds.length <= 1) {
 		this.area.classList.remove("with-hold");
@@ -1296,7 +1296,7 @@ Tab.prototype.updateHoldSelector = function() {
 				// 홀드 시작
 				hold.selector.style.left = `${rate}%`;
 				
-				// 홀드끼리 영역 겹칠 경우 보완 필요
+				// 홀드끼리 영역 겹칠 경우 보완 필요 - pos와 viewPos 별도 할당
 				let pos = hold.pos;
 				if (pos > 0) {
 					while (posStatus[pos] && posStatus[pos].length) {
@@ -1352,35 +1352,38 @@ Tab.prototype.updateHoldSelector = function() {
 	});
 }
 Tab.prototype.selectHold = function(hold) {
-	// 단축키 홀드 전환 시, 입력기를 우선 해제해야 함
+	// 단축키 홀드 전환 시, 입력기 포커스를 우선 해제해야 함
 	const selectedHold = this.holds[this.holdIndex];
-	if (selectedHold && selectedHold.cm) {
-		selectedHold.cm.getInputField().blur();
-	}
+	selectedHold?.cm?.getInputField().blur();
 	
+	// 포커스 해제 보장을 위해 setTimeout
 	setTimeout(() => {
 		let index = hold;
 		if (isFinite(hold)) {
+			// 홀드 번호로 선택
 			if (this.withAss && hold < 0) {
-				hold = this.assHold;
+				hold = this.assHold; // ASS 추가 스크립트를 -1번 홀드로 간주
 			} else if (!(hold = this.holds[hold])) {
 				return;
 			}
 		} else {
+			// 홀드 객체로 선택
 			index = this.holds.indexOf(hold);
 		}
 		SmiEditor.selected = hold;
 		refreshAutoCompleteForAss();
 		
+		// 기존에 선택된 홀드 비활성화 - 유일해야 하지만, 오작동을 고려하여 배열처럼 다룸
 		this.holdSelector.querySelectorAll(".selected").forEach((el) => { el.classList.remove("selected"); });
 		[...this.holdArea.getElementsByClassName("hold")].forEach((el) => { el.style.display = "none"; });
+		
+		// 선택한 홀드 활성화
 		hold.selector.classList.add("selected");
 		hold.area.style.display = "block";
 		hold.refresh();
 		if ((this.holdIndex = index) != 0) {
 			this.lastHold = this.holdIndex;
 		}
-		SmiEditor.Viewer.refresh();
 	}, 1);
 }
 Tab.prototype.selectLastHold = function() {
@@ -1485,7 +1488,7 @@ Tab.prototype.getAdditionalToAss = function(forSave=false) {
 		}
 	}
 	
-	// 프로젝트 파일 저장용일 경우 [Script Info] 생성
+	// 저장 시 [Script Info] 생성
 	const info = forSave ? assFile.getInfo(true) : null;
 	
 	let appends = this.area.querySelector(".tab-ass-appends textarea").value;
@@ -1528,11 +1531,11 @@ Tab.prototype.getAdditionalToAss = function(forSave=false) {
 		});
 	}
 	if (forSave) {
+		// 저장 시 ASS 추가 스크립트 재구성
 		this.area.querySelector(".tab-ass-appends textarea").value = assFile.toText();
 	}
 	
-	let events = this.assHold.assEditor.toEvents();
-	assFile.getEvents().body = events;
+	assFile.getEvents().body = this.assHold.assEditor.toEvents();
 	
 	log("getAdditionalToAss end", funcSince);
 	
@@ -1569,6 +1572,7 @@ Tab.prototype.getAdditionalToAss = function(forSave=false) {
 		
 		assFile.getEvents().format = AssEditor.FormatToSave;
 		
+		// 프로젝트 파일엔 주석 텍스트
 		const assText = assFile.toText();
 		if (assText) {
 			return `\n<!-- ASS\n${ assText }\n-->`;
@@ -1577,18 +1581,16 @@ Tab.prototype.getAdditionalToAss = function(forSave=false) {
 		}
 		
 	} else {
+		// ASS 변환 시엔 객체 리턴
 		return assFile;
 	}
 }
 Tab.prototype.getSaveText = function(withNormalize=true, withCombine=true, withComment=1, withFs=false, withKfs=false) {
 	this.holds.forEach((hold) => {
+		// SmiFile 쪽에서 다룰 수 있도록 .text 값 세팅
 		hold.text = hold.getValue();
 	});
-	let fs = [];
-	let additional = "";
-	if ((withComment > 0) && this.withAss) {
-		additional += this.getAdditionalToAss(true); // ASS 추가 내용 footer에 넣어주기
-	}
+	const additional = (((withComment > 0) && this.withAss) ? this.getAdditionalToAss(true) : ""); // ASS 추가 내용 footer에 넣어주기
 	return SmiFile.holdsToText(this.holds, withNormalize, withCombine, withComment, additional, withFs, withKfs, this.assHold, this.getAutomations());
 }
 Tab.prototype.onChangeSaved = function(hold) {
@@ -1620,6 +1622,8 @@ Tab.prototype.isSaved = function() {
 			return false;
 		}
 	}
+	
+	// TODO: ASS 추가 스크립트에 대해 현재 Events만 확인하고 있음
 	return this.assHold.assEditor.isSaved;
 }
 
@@ -1653,7 +1657,9 @@ Tab.prototype.toAss = async function(orderByEndSync=false) {
 		hold.smiFile = new SmiFile(hold.getValue());
 	});
 	const assFile = SmiFile.holdsToAss(this.holds, appendParts, append.getStyles().body, append.getEvents().body, playResX, playResY, orderByEndSync);
+	// 자체 ASS 그라데이션 태그 \grd에 대한 후처리
 	assFile.gradation();
+	// 마지막으로 Automation 처리
 	const automations = this.getAutomations();
 	for (const automation of automations) {
 		await assFile.automation(automation.target, automation.script, automation.withOrigin);
@@ -1737,10 +1743,11 @@ SmiEditor.prototype.moveAssPos = function(x, y) {
 		this.setText(SmiEditor.moveAssPos(this.getValue(), x, y));
 	}
 }
+// TODO: 위는 몰라도, 이걸 SmiEditor에 넣는 건 이상한 듯?
 SmiEditor.moveAssPos = function(text, x=0, y=0) {
 	if (!x && !y) return;
 	
-	// ASS 태그 문법 영역만 걸러내는 과정은 생략하고 그냥 전체에 진행함
+	// ASS 태그 문법 영역만 걸러내는 과정은 생략하고, 그냥 전체에 진행함
 	const lines = text.split("\n");
 	const assLines = [];
 	lines.forEach((line) => {
@@ -1877,24 +1884,9 @@ SmiEditor.moveAssPos = function(text, x=0, y=0) {
 	return assLines.join("\n");
 }
 
-Tab.prototype.setSpeed = function(fromFps=24, toFps=23.976) {
-	this.holds.forEach((hold) => {
-		const smiFile = new SmiFile(hold.getValue());
-		smiFile.body.forEach((sync) => {
-			sync.start = Math.round(sync.start * fromFps / toFps);
-		});
-		hold.setText(smiFile.toText());
-	});
-	
-	this.assHold.assEditor.syncs.forEach((sync) => {
-		sync.inputStart.value = Math.round(Number(sync.inputStart.value) * fromFps / toFps);
-		sync.inputEnd  .value = Math.round(Number(sync.inputEnd  .value) * fromFps / toFps);
-		sync.update();
-	});
-}
-
 SmiEditor.prototype.isSaved = function() {
 	if (this.isAssHold) {
+		// TODO: ASS 추가 스크립트에 대해 현재 Events만 확인하고 있음
 		return this.assEditor.isSaved;
 	} else {
 		if (this.style.Fontname == Subtitle.DefaultStyle.Fontname) {
@@ -2002,6 +1994,7 @@ SmiEditor.selectTab = function(index=-1) {
 	refreshPaddingBottom();
 }
 
+// 에디터 크기 달라지면 렌더링 필요
 window.onresize = function() {
 	if (!tabs.length) return;
 	tabs.forEach((tab) => {
