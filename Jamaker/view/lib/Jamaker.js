@@ -2736,33 +2736,34 @@ window.setSetting = function(setting, initial=false) {
 				styleColor.id = "styleColor";
 			}
 			
-			let preset = `:root {
-`		+	`	--color-background   : [background];
-`		+	`	--color-background-00: [background]00;
-`		+	`	--color-selector     : [selector];
-`		+	`	--color-border       : [border];
-`		+	`	--color-tab          : [tab];
-`		+	`	--color-tabBorder    : [tabBorder];
-`		+	`	--color-tabBorder-7f : [tabBorder]7f;
-`		+	`	--color-editor       : [editor];
-`		+	`	--color-editor-7f    : [editor]7f;
-`		+	`	--color-text         : [text];
-`		+	`	--color-text-22      : [text]22;
-`		+	`	--color-hover        : [hover];
-`		+	`	--color-notSaved     : [notSaved];
-`		+	`	--color-notSaved-aa  : [notSaved]aa;
-`		+	`	--color-syncBorder   : [syncBorder];
-`		+	`	--color-syncError    : [syncError];
-`		+	`	--color-syncEqual    : [syncEqual];
-`		+	`	--color-editorHL     : [editorHL];
-`		+	`	--color-editorHL-00  : [editorHL]00;
-`		+	`	--color-editorHL-af  : [editorHL]af;
-`		+	`	--color-editorHL-ff  : [editorHL]ff;
-`		+	`	--url-button: [button];
-`		+	`	--url-button-disabled: [buttonDisabled];
-`		+	`}`;
+			let preset = `
+			:root {
+				--color-background   : [background];
+				--color-background-00: [background]00;
+				--color-selector     : [selector];
+				--color-border       : [border];
+				--color-tab          : [tab];
+				--color-tabBorder    : [tabBorder];
+				--color-tabBorder-7f : [tabBorder]7f;
+				--color-editor       : [editor];
+				--color-editor-7f    : [editor]7f;
+				--color-text         : [text];
+				--color-text-22      : [text]22;
+				--color-hover        : [hover];
+				--color-notSaved     : [notSaved];
+				--color-notSaved-aa  : [notSaved]aa;
+				--color-syncBorder   : [syncBorder];
+				--color-syncError    : [syncError];
+				--color-syncEqual    : [syncEqual];
+				--color-editorHL     : [editorHL];
+				--color-editorHL-00  : [editorHL]00;
+				--color-editorHL-af  : [editorHL]af;
+				--color-editorHL-ff  : [editorHL]ff;
+				--url-button: [button];
+				--url-button-disabled: [buttonDisabled];
+			}\n`;
 			
-			if (button.length) {
+			if (button) {
 				preset = preset.replaceAll("[button]", `url("${button}")`).replaceAll("[buttonDisabled]", `url("${disabled}")`);
 				document.body.classList.add   ("classic-scrollbar");
 			} else {

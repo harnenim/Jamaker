@@ -9,18 +9,6 @@
 <script>
 windowName = "setting";
 
-let styleColorAppendPreset = "";
-_setColor = setColor;
-setColor = function(color) {
-	_setColor(color);
-	
-	let preset = styleColorAppendPreset;
-	for (let name in color) {
-		preset = preset.replaceAll("["+name+"]", color[name]);
-	}
-	document.getElementById("styleColorAppend").innerHTML = preset;
-}
-
 ready(() => {
 	if (opener) {
 		init();
@@ -37,7 +25,6 @@ function init() {
 	const setting = JSON.parse(JSON.stringify(opener.setting));
 	const oSmiEditor = opener.SmiEditor;
 	
-	styleColorAppendPreset = document.getElementById("styleColorAppend").innerHTML;
 	setColor(setting.color);
 	SmiEditor.scrollShow = setting.scrollShow;
 	SmiEditor.cssActiveLine = setting.highlight?.activeline;
@@ -1988,35 +1975,33 @@ body:not(.classic-scrollbar) ::-webkit-scrollbar-thumb { border-radius: calc(20p
 .input .scrolling::-webkit-scrollbar-thumb { background-color: #c1c1c1; }
 .input .scrolling::-webkit-scrollbar-corner { background: #dddddd; }
 
-</style>
-<style id="styleColor"></style>
-<style id="styleColorAppend">
+/******* color *******/
 body {
-	background: [selector];
+	background: var(--color-selector);
 }
 #settingArea fieldset {
-	border-color: [tabBorder];
+	border-color: var(--color-tabBorder);
 }
 
 #settingArea,
 #applyArea button {
-	background: [background];
-	color: [text];
+	background: var(--color-background);
+	color: var(--color-text);
 }
 #settingNav > a {
-	background: [tab];
-	color: [text];
+	background: var(--color-tab);
+	color: var(--color-text);
 }
 #settingNav > a.selected {
-	background: [background];
-	border-bottom-color: [background];
+	background: var(--color-background);
+	border-bottom-color: var(--color-background);
 }
 #settingNav > a:hover {
-	background: [background];
+	background: var(--color-background);
 }
 
 #fieldWindow > fieldset:hover {
-	background: [hover]88;
+	background: var(--color-hover-88);
 }
 #tableCommand {
 	color: #000;
@@ -2043,36 +2028,37 @@ body {
 	background: #cfc;
 }
 #areaFunctions li {
-	border-color: [tab];
+	border-color: var(--color-tab);
 }
 #areaFunctions li:hover {
 	/*
 	background: #ffd;
 	*/
-	background: [hover];
+	background: var(--color-hover);
 }
 
 #style_color_preset li {
-	border-color: [tabBorder];
+	border-color: var(--color-tabBorder);
 }
 #style_color_preset li:hover {
-	background: [hover];
+	background: var(--color-hover);
 }
 #areaNewFile .highlight-textarea {
-	border-color: [tabBorder];
+	border-color: var(--color-tabBorder);
 }
 body:not(.hl) .CodeMirror {
-	background: [editor];
-	color: [text];
-	caret-color: [text];
+	background: var(--color-editor);
+	color: var(--color-text);
+	caret-color: var(--color-text);
 }
 body:not(.hl) .CodeMirror .CodeMirror-cursor {
-	border-color: [text];
+	border-color: var(--color-text);
 }
 #preview {
-	border-color: [tabBorder];
+	border-color: var(--color-tabBorder);
 }
 </style>
+<style id="styleColor"></style>
 <style id="styleBeforeLoad"> body { display: none; } </style>
 <script> ready(() => { setTimeout(() => { document.getElementById("styleBeforeLoad").remove(); }, 1); }); </script>
 </head>

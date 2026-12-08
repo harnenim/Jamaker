@@ -266,15 +266,19 @@ Progress.set = (selector, ratio, unit="calc([ratio] * 100%)") => {
 }
 
 function setColor(color) {
-	let preset = `:root {
-`		+	`	--color-background   : [background];
-`		+	`	--color-text         : [text];
-`		+	`	--color-editor       : [editor];
-`		+	`	--color-tabBorder    : [tabBorder];
-`		+	`	--color-tab          : [tab];
-`		+	`	--color-selector-80  : [selector]80;
-`		+	`	--color-border       : [border];
-`		+	`}`;
+	let preset = `
+	:root {
+		--color-background   : [background];
+		--color-selector     : [selector];
+		--color-selector-80  : [selector]80;
+		--color-border       : [border];
+		--color-tab          : [tab];
+		--color-tabBorder    : [tabBorder];
+		--color-editor       : [editor];
+		--color-text         : [text];
+		--color-hover        : [hover];
+		--color-hover-88     : [hover]88;
+	}\n`;
 	for (let name in color) {
 		preset = preset.replaceAll(`[${name}]`, color[name]);
 	}
@@ -285,3 +289,16 @@ function setColor(color) {
 	}
 	_style.innerHTML = preset;
 }
+// 설정 없어도 기본값 넣어주기
+ready(() => {
+	setColor({
+			background: "#f0f0f0"
+		,	selector  : "#c1c1c1"
+		,	border    : "#aaaaaa"
+		,	tab       : "#dddddd"
+		,	tabBorder : "#888888"
+		,	editor    : "#ffffff"
+		,	text      : "#000000"
+		,	hover     : "#ffffff"
+	});
+});
