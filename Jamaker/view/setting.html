@@ -161,7 +161,7 @@ function init() {
 				el.checked = eval(`setting['${ name.replaceAll("_", "']['") }']`);
 			}
 		});
-		[...form.querySelectorAll("select")].forEach((el) => {
+		form.querySelectorAll("select").forEach((el) => {
 			const name = el.name;
 			if (!name) return;
 			
@@ -385,8 +385,8 @@ function init() {
 			}
 			
 			// hljs 클래스로 변환
-			[...prs.querySelectorAll('span[class^="cm-"]')].forEach((span) => {
-				[...span.classList].forEach((cls) => {
+			prs.querySelectorAll('span[class^="cm-"]').forEach((span) => {
+				span.classList.forEach((cls) => {
 					if (cls.startsWith("cm-")) {
 						if (cls == "cm-invalidchar") {
 							// Zero-Width-Space 별도 표현
@@ -1069,7 +1069,8 @@ function init() {
 		}
 		selectParser.addEventListener("change", () => {
 			const shs = document.getElementById("style_highlight_setting");
-			const inputs = [].concat(shs.querySelectorAll("input")).concat(shs.querySelectorAll("select[name=highlight_style]"));
+			const inputs = [...shs.querySelectorAll("input")];
+			inputs.push(shs.querySelector("select[name=highlight_style]"));
 			if (selectParser.value) {
 				shs.classList.remove("disabled");
 				inputs.forEach((el) => { el.disabled = false; });
@@ -1515,10 +1516,10 @@ function init() {
 		submitFuncs["menu"] = () => {
 			const menus = [];
 			
-			[...menuList.querySelectorAll("fieldset")].forEach((fieldset) => {
+			menuList.querySelectorAll("fieldset").forEach((fieldset) => {
 				const menu = [fieldset.querySelector("legend > input").value];
 				
-				[...fieldset.querySelectorAll("li")].forEach((li) => {
+				fieldset.querySelectorAll("li").forEach((li) => {
 					const inputs = li.querySelectorAll("input");
 					menu.push(inputs[0].value + "|" + inputs[1].value);
 				});

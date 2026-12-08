@@ -433,8 +433,8 @@ Tab.prototype.addAutomation = function(item) {
 		}
 		
 		// hljs 클래스로 변환
-		[...prs.querySelectorAll('span[class^="cm-"]')].forEach((span) => {
-			[...span.classList].forEach((cls) => {
+		prs.querySelectorAll('span[class^="cm-"]').forEach((span) => {
+			span.classList.forEach((cls) => {
 				if (cls.startsWith("cm-")) {
 					if (cls == "cm-invalidchar") {
 						// Zero-Width-Space 별도 표현
@@ -525,7 +525,7 @@ Tab.prototype.addAutomation = function(item) {
 }
 Tab.prototype.getAutomations = function() {
 	const automations = [];
-	[...this.aBodies.querySelectorAll(".automation-body")].forEach((item) => {
+	this.aBodies.querySelectorAll(".automation-body").forEach((item) => {
 		automations.push({
 				target: item.querySelector("input").value
 			,	script: eData(item).cm.getValue()
@@ -851,7 +851,7 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 						smiArea.querySelector("input[name=Underline]").checked = followStyle.Underline;
 						smiArea.querySelector("input[name=StrikeOut]").checked = followStyle.StrikeOut;
 					}
-					[...hold.area.querySelector("fieldset.hold-style-ass").querySelectorAll("input")].forEach((item) => {
+					hold.area.querySelector("fieldset.hold-style-ass").querySelectorAll("input").forEach((item) => {
 						if (item.name == "output") return;
 						item.disabled = disabled;
 					});
@@ -946,7 +946,7 @@ SmiEditor.prototype.setStyle = function(style) {
 	area.querySelector("input[name=StrikeOut]").checked = style.StrikeOut;
 	
 	area.querySelector("input[name=Fontname]").value = style.Fontname;
-	[...area.querySelectorAll("input[name=output]")].forEach((el) => { if (el.value == style.output) el.click(); });
+	area.querySelectorAll("input[name=output]").forEach((el) => { if (el.value == style.output) el.click(); });
 	area.querySelector("select[name=followStyle]").value = style.follow;
 	area.querySelector("input[name=Fontsize]").value = style.Fontsize;
 	area.querySelector("input[name=Bold]    ").checked = style.Bold;
@@ -968,12 +968,12 @@ SmiEditor.prototype.setStyle = function(style) {
 	area.querySelector("input[name=BorderStyle]").checked = style.BorderStyle;
 	area.querySelector("input[name=Outline]    ").value   = style.Outline;
 	area.querySelector("input[name=Shadow]     ").value   = style.Shadow ;
-	[...area.querySelectorAll("input[name=Alignment]")].forEach((el) => { if (el.value == style.Alignment) el.click(); });
+	area.querySelectorAll("input[name=Alignment]").forEach((el) => { if (el.value == style.Alignment) el.click(); });
 	area.querySelector("input[name=MarginL]").value = style.MarginL;
 	area.querySelector("input[name=MarginR]").value = style.MarginR;
 	area.querySelector("input[name=MarginV]").value = style.MarginV;
 	
-	[...area.querySelector("fieldset.hold-style-ass").querySelectorAll("input")].forEach((input) => {
+	area.querySelector("fieldset.hold-style-ass").querySelectorAll("input").forEach((input) => {
 		if (input.name == "output") return;
 		input.disabled = ((this.viewPos == 0 && style.follow == "setting") || style.follow != "");
 	});
@@ -1376,7 +1376,7 @@ Tab.prototype.selectHold = function(hold) {
 		SmiEditor.selected = hold;
 		refreshAutoCompleteForAss();
 		
-		[...this.holdSelector.querySelectorAll(".selected")].forEach((el) => { el.classList.remove("selected"); });
+		this.holdSelector.querySelectorAll(".selected").forEach((el) => { el.classList.remove("selected"); });
 		[...this.holdArea.getElementsByClassName("hold")].forEach((el) => { el.style.display = "none"; });
 		hold.selector.classList.add("selected");
 		hold.area.style.display = "block";
@@ -1987,8 +1987,8 @@ SmiEditor.selectTab = function(index=-1) {
 	}
 	
 	const currentTab = tabs[tabIndex = index];
-	[...tabSelector.querySelectorAll(".selected")].forEach((el) => { el.classList.remove("selected"); });
-	[...document.querySelectorAll("#editor > .tab")].forEach((el) => { el.style.display = "none"; });
+	tabSelector.querySelectorAll(".selected").forEach((el) => { el.classList.remove("selected"); });
+	document.querySelectorAll("#editor > .tab").forEach((el) => { el.style.display = "none"; });
 	currentTab.th.classList.add("selected");
 	currentTab.area.style.display = "block";
 	if (_for_video_) { // 동영상 파일명으로 자막 파일을 연 경우 동영상 열기 불필요
@@ -2809,7 +2809,7 @@ window.setSetting = function(setting, initial=false) {
 							editors.push(hold);
 						});
 						// Automation 에디터도 억지로 SmiEditor 배열에 끼워넣어서 갱신
-						[...tabs[0].assHold.area.querySelectorAll(".automation-body")].forEach((aBody) => {
+						tabs[0].assHold.area.querySelectorAll(".automation-body").forEach((aBody) => {
 							const cm = eData(aBody).cm;
 							editors.push({ refreshHighlight: function () { cm.refresh(); } });
 						});
@@ -2942,7 +2942,7 @@ window.setSetting = function(setting, initial=false) {
 	Subtitle.DefaultStyle = setting.defStyle;
 	Subtitle.DefaultStyle.Fontsize = Math.round(Number(setting.viewer.size) / 5.86 * (25.5 * 1.001) * 100) / 100;
 	
-	[...document.querySelectorAll("input[name=Fontname]")].forEach((input) => {
+	document.querySelectorAll("input[name=Fontname]").forEach((input) => {
 		input.placeholder = Subtitle.DefaultStyle.Fontname;
 	});
 	SmiEditor.stylePreset.querySelector("input[name=Fontname]").placeholder = Subtitle.DefaultStyle.Fontname;
@@ -5417,7 +5417,7 @@ window.extSubmit = function(method, url, values, withoutTag=true) {
 			// 맞춤법 검사기 같은 데에 보내기 전에 태그 탈출 처리
 			if (withoutTag) {
 				Subtitle._tmp.innerHTML = value.replaceAll(/<br>/gi, " ");
-				[...Subtitle._tmp.querySelectorAll("style")].forEach((el) => { el.innerHTML = ""; }); // <STYLE> 태그 내의 주석은 innerText로 잡힘
+				Subtitle._tmp.querySelectorAll("style").forEach((el) => { el.innerHTML = ""; }); // <STYLE> 태그 내의 주석은 innerText로 잡힘
 				value = Subtitle._tmp.innerText;
 				value = value.replaceAll("​", "").replaceAll("　", " ").replaceAll(" ", " ");
 				while (value.indexOf("  ") >= 0) {
@@ -5490,7 +5490,7 @@ window.extSubmitSpeller = function () {
 		
 		// 태그 탈출 처리
 		Subtitle._tmp.innerHTML = value.replaceAll(/<br>/gi, " ");
-		[...Subtitle._tmp.querySelectorAll("style")].forEach((el) => { el.innerHTML = ""; }); // <STYLE> 태그 내의 주석은 innerText로 잡힘
+		Subtitle._tmp.querySelectorAll("style").forEach((el) => { el.innerHTML = ""; }); // <STYLE> 태그 내의 주석은 innerText로 잡힘
 		value = Subtitle._tmp.innerText;
 		value = value.replaceAll("​", "").replaceAll("　", " ").replaceAll(" ", " ");
 		while (value.indexOf("  ") >= 0) {

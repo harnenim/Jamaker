@@ -232,10 +232,10 @@ function setTextToView(text, hold) {
 	
 	let viewer = viewers[hold];
 	viewer.innerHTML = text;
-	[...viewer.querySelectorAll("span.u")].forEach((u) => {
+	viewer.querySelectorAll("span.u").forEach((u) => {
 		u.style.borderColor = getComputedStyle(u).color;
 	});
-	[...viewer.querySelectorAll("span.s")].forEach((s) => {
+	viewer.querySelectorAll("span.s").forEach((s) => {
 		s.style.setProperty("--strike-color", getComputedStyle(s).color);
 	});
 	
@@ -268,11 +268,9 @@ function resizeChildNodes(node, pFace=null, pSize=null) {
 			node.style.setProperty("--border-width", `${ size / ratio / 10 }vw`);
 		}
 	}
-	if (node.childNodes?.length) {
-		node.childNodes.forEach((child) => {
-			resizeChildNodes(child, face, size);
-		});
-	}
+	node.childNodes?.forEach((child) => {
+		resizeChildNodes(child, face, size);
+	});
 }
 
 window.addEventListener("load", () => {

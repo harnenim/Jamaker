@@ -293,8 +293,8 @@ window.SmiEditor = function(text, replace) {
 		}
 		
 		// hljs 클래스로 변환
-		[...prs.querySelectorAll('span[class^="cm-"]')].forEach((span) => {
-			[...span.classList].forEach((cls) => {
+		prs.querySelectorAll('span[class^="cm-"]').forEach((span) => {
+			span.classList.forEach((cls) => {
 				if (cls.startsWith("cm-hljs-")) {
 					if (useHighlight) {
 						// hljs 적용
@@ -314,7 +314,7 @@ window.SmiEditor = function(text, replace) {
 		
 		// 색상 미리보기
 		if (SmiEditor.showColor) {
-			[...prs.querySelectorAll("span.hljs-attr")].forEach((attr) => {
+			prs.querySelectorAll("span.hljs-attr").forEach((attr) => {
 				const attrName = attr.innerText.trim().toLowerCase();
 				if (attrName == "color" || attrName == "fade") {
 					const value = attr.nextElementSibling;
@@ -772,7 +772,7 @@ SmiEditor.prototype.refreshScroll = function() {
 	
 	const toAppendLefts = [];
 	const toRemoveLefts = [];
-	[...this.colSync.children].forEach((el) => {
+	this.colSync.childNodes.forEach((el) => {
 		toRemoveLefts.push(el);
 	});
 	

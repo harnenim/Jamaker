@@ -108,7 +108,7 @@ function addReplacer(replacer) {
 }
 function getSetting() {
 	const replacers = [];
-	[...listReplacer.querySelectorAll("li")].forEach((li) => {
+	listReplacer.querySelectorAll("li").forEach((li) => {
 		const from = li.querySelector("[name=from]").value;
 		if (from == "") return;
 		const to  = li.querySelector("[name=to]").value;
@@ -135,7 +135,7 @@ function beforeExit() {
 function getReplacers() {
 	const froms = [];
 	const tos = [];
-	[...listReplacer.querySelectorAll("li")].forEach((li) => {
+	listReplacer.querySelectorAll("li").forEach((li) => {
 		if (!li.querySelector("[name=use]").checked) return;
 		const from = li.querySelector("[name=from]").value;
 		if (from == "") return;

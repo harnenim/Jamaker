@@ -79,7 +79,7 @@ ready(() => {
 			alert("작업할 파일이 없습니다.");
 			return;
 		}
-		[...listFiles.area.querySelectorAll(".progress-bar")].forEach((el) => {
+		listFiles.area.querySelectorAll(".progress-bar").forEach((el) => {
 			el.style.width = 0;
 		});
 		listFiles.area.scrollLeft = 0;

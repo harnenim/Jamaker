@@ -1967,7 +1967,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 				replacers.push({ from: "[TEXT]", to: htmlToText(smiText.replaceAll(/<br>/gi, "\\N"), true) });
 				
 				Subtitle._tmp.innerHTML = smiText;
-				[...Subtitle._tmp.querySelectorAll("font[text]")].forEach((font) => {
+				Subtitle._tmp.querySelectorAll("font[text]").forEach((font) => {
 					let replaceText = font.getAttribute("ass"); // 내용물 없이 ass 속성을 변수처럼 활용하는 경우
 					if (!replaceText) {
 						replaceText = htmlToText(font.innerHTML.replaceAll(/<br>/gi, "\\N"), true);
@@ -4553,8 +4553,8 @@ AssEvent.parseKaraoke = function(text, style, playResX=1920, playResY=1080) {
 	
 	if (style.Fontname == "Meiryo") {
 		// 예외처리 필요
-		[...div.children].forEach((line) => {
-			[...line.children].forEach((span) => {
+		div.childNodes.forEach((line) => {
+			line.childNodes.forEach((span) => {
 				let html = "";
 				const text = span.innerText;
 				for (let i = 0; i < text.length; i++) {
@@ -4583,7 +4583,7 @@ AssEvent.parseKaraoke = function(text, style, playResX=1920, playResY=1080) {
 	
 	const ks = [];
 	let height = 0;
-	[...div.children].forEach((line) => {
+	div.childNodes.forEach((line) => {
 		let left = 0;
 		switch (an % 3) {
 			case 2: // 가운데
@@ -4594,7 +4594,7 @@ AssEvent.parseKaraoke = function(text, style, playResX=1920, playResY=1080) {
 				break;
 		}
 		let last = {time: 0};
-		[...line.children].forEach((span) => {
+		line.childNodes.forEach((span) => {
 			if (!span.innerText) {
 				last.time += Number(span.getAttribute("data-k"))
 				return;

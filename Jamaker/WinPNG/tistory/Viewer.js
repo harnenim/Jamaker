@@ -249,7 +249,7 @@ function resizeViewFileList() {
 	// <li> 좌우폭 가장 넓은 것에 맞춰 모두 확장
 	let targetWidth = 0;
 	const lis = [];
-	[...viewFileList.children].forEach((li) => {
+	viewFileList.childNodes.forEach((li) => {
 		let liWidth = 3; // 소수점 넘치는 경우가 있어서 여유 추가
 		li.childNodes.forEach((item) => {
 			liWidth += item.getBoundingClientRect().width;
@@ -479,7 +479,7 @@ function showTargetImage(bmp) {
 	bmp.canvas.style.margin = (-height / 2) + "px " + (-width / 2) + "px";
 }
 window.downloadZip = function() {
-	const lis = [...document.getElementById("viewFileList").children];
+	const lis = document.getElementById("viewFileList").childNodes;
 	if (!lis.length) {
 		alert("PNG 파일을 열지 않았습니다.");
 		return;
@@ -507,7 +507,6 @@ window.downloadZip = function() {
 	
 	const zip = new JSZip();
 	lis.forEach((li) => {
-		const spans = li.children;
 		const a = li.querySelector("a.file");
 		let name = li.querySelector("span.dir").innerText + a.innerText;
 		
@@ -961,7 +960,7 @@ async function onload() {
 		form.addEventListener("click", (e) => {
 			if (e.target.closest("#cbJamaker")) {
 				if (cbJamaker.checked) {
-					[...viewFileList.children].forEach((li) => {
+					viewFileList.childNodes.forEach((li) => {
 						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						const cleared = a.getAttribute("data-cleared");
@@ -970,7 +969,7 @@ async function onload() {
 						}
 					});
 				} else {
-					[...viewFileList.children].forEach((li) => {
+					viewFileList.childNodes.forEach((li) => {
 						const a = li.querySelector("a.file");
 						if (!a.download.endsWith(".smi")) return;
 						a.href = a.getAttribute("data-href");

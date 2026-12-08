@@ -76,7 +76,7 @@ ready(() => {
 	
 	function findSyncLine(sync) {
 		let result = null;
-		[...fieldOrigin.querySelector(".preview-body").children].forEach((el) => {
+		fieldOrigin.querySelector(".preview-body").childNodes.forEach((el) => {
 			if (result) return;
 			if (sync <= el.item.ms) {
 				result = el;
@@ -498,7 +498,7 @@ function calcShift() {
 		let last = -1;
 		let isCorrect = true;
 		let alertNumber = false;
-		[...document.querySelectorAll("#rangeList .list-body > div")].forEach((item) => {
+		document.querySelectorAll("#rangeList .list-body > div").forEach((item) => {
 			const inputStart = item.querySelector("input.start");
 			let start = inputStart.value;
 			if (isFinite(start)) {
@@ -539,7 +539,7 @@ function calcShift() {
 	}
 	const shifts = [];
 	let last = -1;
-	[...document.querySelectorAll("#shiftList .list-body > div")].forEach((item) => {
+	document.querySelectorAll("#shiftList .list-body > div").forEach((item) => {
 		const start = item.querySelector("input.start").value;
 		if (!isFinite(start)) {
 			return;
@@ -564,7 +564,7 @@ function setKfs(strKfs) {
 
 function apply() {
 	const shifts = [];
-	[...document.querySelectorAll("#shiftList .list-body > div")].forEach((item) => {
+	document.querySelectorAll("#shiftList .list-body > div").forEach((item) => {
 		shifts.push({
 				start: Number(item.querySelector("input.start").value)
 			,	shift: Number(item.querySelector("input.shift").value)
