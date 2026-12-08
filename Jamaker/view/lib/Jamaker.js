@@ -62,8 +62,8 @@ window.Tab = function(text, path) {
 			const hold = holds[0];
 			if (hold.ass) {
 				this.assFile = new AssFile(hold.ass);
+				delete hold.ass;
 			}
-			hold.ass = [];
 			
 			if (!Subtitle.video.path) {
 				if (hold.fs) {
@@ -76,9 +76,6 @@ window.Tab = function(text, path) {
 			}
 			delete hold.fs;
 			delete hold.kfs;
-		}
-		for (let i = 1; i < holds.length; i++) {
-			holds[i].ass = [];
 		}
 		const assHold = tab.assHold = new SmiEditor();
 		{
@@ -657,7 +654,6 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 	
 	const style = hold.style = (info.style ? info.style : JSON.parse(JSON.stringify(Subtitle.DefaultStyle)));
 	hold.savedStyle = SmiFile.toSaveStyle(style);
-	hold.savedAss = hold.ass = info.ass;
 	hold.tempSavedText = info.text;
 	hold.updateTimeRange();
 	
@@ -3109,7 +3105,7 @@ window.resizeTabSelector = function(scrollToEnd=false) {
 	ths.style.transition = "0s";
 	
 	let width = 0;
-	[...ths.childNodes].forEach((th) => {
+	ths.childNodes.forEach((th) => {
 		width += th.getBoundingClientRect().width;
 	});
 	ths.style.width = `${width}px`;
