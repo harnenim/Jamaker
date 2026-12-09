@@ -2021,7 +2021,7 @@ window.deepCopyObj = function(obj) {
 	}
 }
 window.setDefault = function(target, dflt) {
-	let count = 0; // 변동 개수... 쓸 일이 있으려나?
+	let count = 0; // 변동 개수
 	for (let key in dflt) {
 		if (typeof dflt[key] == "object") {
 			if (Array.isArray(dflt[key])) {
@@ -2242,10 +2242,12 @@ window.init = function(jsonSetting, isBackup=true) {
 		saveSetting();
 	}
 	
+	// 홀드 추가 버튼
 	document.getElementById("btnAddHold").addEventListener("click", () => {
 		if (tabs.length == 0) return;
 		tabs[tabIndex].addHold();
 	});
+	// 싱크 가중치
 	const inputWeight = document.getElementById("inputWeight");
 	inputWeight.addEventListener("input", () => {
 		const weight = inputWeight.value;
@@ -2258,6 +2260,7 @@ window.init = function(jsonSetting, isBackup=true) {
 			inputWeight.setSelectionRange(cursor, cursor);
 		}
 	});
+	// 싱크 이동 단위
 	const inputUnit = document.getElementById("inputUnit");
 	inputUnit.addEventListener("input", () => {
 		const unit = inputUnit.value;
@@ -2270,6 +2273,7 @@ window.init = function(jsonSetting, isBackup=true) {
 			inputUnit.setSelectionRange(cursor, cursor);
 		}
 	});
+	// 싱크 당기기
 	document.getElementById("btnMoveToBack").addEventListener("click", () => {
 		if (tabs.length == 0) return;
 		const tab = tabs[tabIndex];
@@ -2277,6 +2281,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		hold.moveSync(false);
 		hold.focus();
 	});
+	// 싱크 밀기
 	document.getElementById("btnMoveToForward").addEventListener("click", () => {
 		if (tabs.length == 0) return;
 		const tab = tabs[tabIndex];
@@ -2285,6 +2290,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		hold.focus();
 	});
 	
+	// 검수 모드
 	const checkAutoFindSync = document.getElementById("checkAutoFindSync");
 	checkAutoFindSync.addEventListener("click", () => {
 		autoFindSync = checkAutoFindSync.checked;
@@ -2292,6 +2298,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		const tab = tabs[tabIndex];
 		tab.holds[tab.holdIndex].focus();
 	});
+	// 키프레임 신뢰
 	const checkTrustKeyframe = document.getElementById("checkTrustKeyframe");
 	checkTrustKeyframe.addEventListener("click", () => {
 		if (SmiEditor.trustKeyFrame = checkTrustKeyframe.checked) {
@@ -2301,6 +2308,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		}
 		if (tabs.length == 0) return;
 	});
+	// 우클릭 시 프레임 싱크 다시 분석
 	const forFrameSync = document.getElementById("forFrameSync");
 	forFrameSync.addEventListener("contextmenu", () => {
 		if (forFrameSync.classList.contains("disabled")) return; // 재생성 중일 땐 무시
@@ -2333,6 +2341,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		}
 	});
 	
+	// 탭 관련
 	document.getElementById("btnNewTab").addEventListener("click", () => {
 		openNewTab();
 	});
@@ -2488,6 +2497,7 @@ window.init = function(jsonSetting, isBackup=true) {
 		});
 	}
 	
+	// ASS 추가 스크립트 홀드로 꺼내기
 	document.getElementById("assSplitHoldSelector").addEventListener("click", (e) => {
 		const btn = e.target.closest("button");
 		if (btn) {
@@ -2499,7 +2509,8 @@ window.init = function(jsonSetting, isBackup=true) {
 		}
 	});
 	
-	{	const colorPicker = document.getElementById("colorPicker");
+	{	// 웹뷰 색상 선택기
+		const colorPicker = document.getElementById("colorPicker");
 		colorPicker.addEventListener("keydown", (e) => {
 			e.preventDefault();
 			e.stopPropagation();
@@ -2631,6 +2642,8 @@ window.init = function(jsonSetting, isBackup=true) {
 	
 	log("init end", funcSince);
 	
+	// TODO: 탭은 최대 4개까지..랑 별개로, afterInit에서 이걸 왜 넣었는지 기억이 안 남...
+	// 지금은 탭 개수 제한도 풀었는데...
 	binder.afterInit(setting.useTab ? 4 : 1);
 }
 
@@ -2658,6 +2671,7 @@ window.setSetting = function(setting, initial=false) {
 	Smi.syncPreset = setting.sync.preset.replaceAll("{lang}", setting.sync.lang);
 	
 	if (initial) {
+		// 최초 실행 시 설정 양식 버전 확인
 		if (setting.useHighlight == false) {
 			// 문법 하이라이트 없는 버전에서 업데이트 시 기본값
 			setting.highlight = { parser: "", style: "eclipse" };
@@ -2684,7 +2698,7 @@ window.setSetting = function(setting, initial=false) {
 			delete(setting.css);
 		}
 		
-		// 스크롤바 버튼 새로 그려야 함
+		// 기존 스타일 스크롤바 버튼 새로 그려야 함
 		let button = "";
 		let disabled = "";
 		if (setting.scrollShow == 0) {
@@ -2704,6 +2718,7 @@ window.setSetting = function(setting, initial=false) {
 			x = v2; y = v1; c.moveTo(x-v15, y); c.lineTo(x+v20, y-v35), c.lineTo(x+v20, y+v35); c.closePath();
 			x = v2; y = v2; c.moveTo(x+v15, y); c.lineTo(x-v20, y+v35), c.lineTo(x-v20, y-v35); c.closePath();
 			
+			// 테두리색/글자색 평균
 			const r = Math.floor((Number("0x" + setting.color.border.substring(1,3)) + Number("0x" + setting.color.text.substring(1,3))) / 2);
 			const g = Math.floor((Number("0x" + setting.color.border.substring(3,5)) + Number("0x" + setting.color.text.substring(3,5))) / 2);
 			const b = Math.floor((Number("0x" + setting.color.border.substring(5,7)) + Number("0x" + setting.color.text.substring(5,7))) / 2);
@@ -2711,11 +2726,12 @@ window.setSetting = function(setting, initial=false) {
 			c.fill();
 			button = SmiEditor.canvas.toDataURL();
 			
+			// 테두리색
 			c.fillStyle = setting.color.border;
 			c.fill();
 			disabled = SmiEditor.canvas.toDataURL();
 		}
-		{
+		{	// 색상 설정
 			let styleColor = document.getElementById("styleColor");
 			if (!styleColor) {
 				document.head.append(styleColor = document.createElement("style"));
@@ -2812,19 +2828,10 @@ window.setSetting = function(setting, initial=false) {
 			}
 		}
 		
-		if (SmiEditor.Finder && SmiEditor.Finder.window) {
-			if (SmiEditor.Finder.window.iframe?.contentWindow?.setColor) {
-				// 찾기/바꾸기 내재화했을 경우
-				SmiEditor.Finder.window.iframe.contentWindow.setColor(setting.color);
-				
-			} else if (SmiEditor.Finder.window.setColor) {
-				// 찾기/바꾸기 별도 창일 경우
-				SmiEditor.Finder.window.setColor(setting.color);
-			}
-		}
+		SmiEditor.Finder.window?.setColor(setting.color);
 	}
 	if (initial || (oldSetting.size != setting.size)) {
-		{
+		{	// 배율 설정
 			let preset = `:root { --base-size: 20px; }`;
 			
 			let styleSize = document.getElementById("styleSize");
@@ -2842,21 +2849,8 @@ window.setSetting = function(setting, initial=false) {
 				tab.updateHoldSelector();
 			});
 		}
-		
-		// 찾기/바꾸기 내재화했을 경우
-		if (SmiEditor.Finder?.window?.iframe?.contentWindow?.setSize) {
-			SmiEditor.Finder.window.iframe.contentWindow.setSize(setting.size);
-			const w = 440 * setting.size;
-			const h = 220 * setting.size;
-			SmiEditor.Finder.window.frame.css({
-					top: (window.innerHeight - h) / 2
-				,	left: (window.innerWidth - w) / 2
-				,	width: w
-				,	height: h
-			});
-		}
 	}
-	{
+	{	// TODO: undefined 처리를 왜 했었지?
 		if (setting.sync.kLimit == undefined) {
 			setting.sync.kLimit = 200;
 		}
@@ -2886,7 +2880,7 @@ window.setSetting = function(setting, initial=false) {
 	AssEvent.useAlignDialogue = setting.viewer.useAlign;
 	AssEvent.rubyPos = (Number(setting.viewer.rubyPos) / 100);
 	
-	{
+	{	// 플레이어 설정
 		const dll = setting.player.control.dll;
 		if (dll) {
 			const playerSetting = setting.player.control[dll];
@@ -2896,6 +2890,7 @@ window.setSetting = function(setting, initial=false) {
 		}
 	}
 	
+	// 홀드 결합 시 정렬 맞춤은 미리보기 설정을 따름
 	Combine.css = setting.viewer.css;
 	if (!setting.defStyle) {
 		setting.defStyle = {
@@ -2936,7 +2931,7 @@ window.setSetting = function(setting, initial=false) {
 	});
 	SmiEditor.stylePreset.querySelector("input[name=Fontname]").placeholder = Subtitle.DefaultStyle.Fontname;
 	
-	{
+	{	// 상단 메뉴 설정
 		if (!menustrip) {
 			document.body.append((menustrip = new MenuStrip()).view);
 			MenuStrip.prototype._unfocus = MenuStrip.prototype.unfocus;
@@ -3040,6 +3035,7 @@ window.refreshPaddingBottom = function() {
 }
 
 window.openHelp = function(name) {
+	// http로 시작하면 절대경로 - 쓰일 일이 있나?
 	const url = (name.substring(0, 4) == "http") ? name : `help/${ name.replaceAll("..", "").replaceAll(":", "") }.html`;
 	SmiEditor.helpWindow = window.open(url, "help", "scrollbars=no,location=no,resizable=no,width=1,height=1");
 	binder.moveWindow("help"
@@ -3056,19 +3052,18 @@ window.openHelp = function(name) {
 window.runIfCanOpenNewTab = function(func) {
 	tabToCloseAfterRun = null;
 	if (!setting.useTab) {
-		// 탭 미사용 -> 현재 파일 닫기
+		// 탭 미사용 -> 현재 파일 닫아야 새 탭 열 수 있음
+		// TODO: 탭 여러 개 연 상태에서 탭 미사용 설정한 경우엔 여러 개 남아 있나?
 		if (tabs.length) {
 			const currentTab = tabs[0];
 			const ths = document.getElementById("ths");
 			const firstTh = (ths.childNodes.length > 1) ? ths.childNodes[0] : null;
-			for (let i = 0; i < currentTab.holds.length; i++) {
-				if (!currentTab.isSaved()) {
-					confirm("현재 파일을 닫을까요?", () => {
-						tabToCloseAfterRun = firstTh;
-						func();
-					});
-					return;
-				}
+			if (!currentTab.isSaved()) {
+				confirm("현재 파일을 닫을까요?", () => {
+					tabToCloseAfterRun = firstTh;
+					func();
+				});
+				return;
 			}
 			tabToCloseAfterRun = firstTh;
 		}
@@ -3281,27 +3276,9 @@ window.saveFile = function(asNew, isExport) {
 			{
 				appendStyles.body.forEach((assStyle) => {
 					const arrStyle = [];
-					arrStyle.push(assStyle.Fontname);
-					arrStyle.push(assStyle.Fontsize);
-					arrStyle.push(assStyle.PrimaryColour  );
-					arrStyle.push(assStyle.SecondaryColour);
-					arrStyle.push(assStyle.OutlineColour  );
-					arrStyle.push(assStyle.BackColour     );
-					arrStyle.push(assStyle.Bold       );
-					arrStyle.push(assStyle.Italic     );
-					arrStyle.push(assStyle.Underline  );
-					arrStyle.push(assStyle.StrikeOut  );
-					arrStyle.push(assStyle.ScaleX     );
-					arrStyle.push(assStyle.ScaleY     );
-					arrStyle.push(assStyle.Spacing    );
-					arrStyle.push(assStyle.Angle      );
-					arrStyle.push(assStyle.BorderStyle);
-					arrStyle.push(assStyle.Outline    );
-					arrStyle.push(assStyle.Shadow     );
-					arrStyle.push(assStyle.Alignment  );
-					arrStyle.push(assStyle.MarginL    );
-					arrStyle.push(assStyle.MarginR    );
-					arrStyle.push(assStyle.MarginV    );
+					SmiFile.StyleFormat.forEach((name) => {
+						arrStyle.push(assStyle[name]);
+					});
 					assStyles[assStyle.Name] = SmiFile.parseStyle(arrStyle.join(","));
 					assStyles[assStyle.Name].orig = assStyle;
 				});
@@ -4686,27 +4663,9 @@ window.splitHold = function(tab, styleName) {
 			if (styles.body[i].Name == styleName) {
 				const assStyle = styles.body[i];
 				const arrStyle = [];
-				arrStyle.push(assStyle.Fontname);
-				arrStyle.push(assStyle.Fontsize);
-				arrStyle.push(assStyle.PrimaryColour  );
-				arrStyle.push(assStyle.SecondaryColour);
-				arrStyle.push(assStyle.OutlineColour  );
-				arrStyle.push(assStyle.BackColour     );
-				arrStyle.push(assStyle.Bold       );
-				arrStyle.push(assStyle.Italic     );
-				arrStyle.push(assStyle.Underline  );
-				arrStyle.push(assStyle.StrikeOut  );
-				arrStyle.push(assStyle.ScaleX     );
-				arrStyle.push(assStyle.ScaleY     );
-				arrStyle.push(assStyle.Spacing    );
-				arrStyle.push(assStyle.Angle      );
-				arrStyle.push(assStyle.BorderStyle);
-				arrStyle.push(assStyle.Outline    );
-				arrStyle.push(assStyle.Shadow     );
-				arrStyle.push(assStyle.Alignment  );
-				arrStyle.push(assStyle.MarginL    );
-				arrStyle.push(assStyle.MarginR    );
-				arrStyle.push(assStyle.MarginV    );
+				SmiFile.StyleFormat.forEach((name) => {
+					arrStyle.push(assStyle[name]);
+				});
 				style = SmiFile.parseStyle(arrStyle.join(","));
 				
 				const next = styles.body.slice(i + 1);
@@ -4953,6 +4912,7 @@ SmiEditor.focusRequired = function() {
 	return false;
 }
 
+// ASS변환용 주석에서 SMI 텍스트 재생성
 window.generateSmiFromAss = function(keepHoldsAss=true) {
 	const origins = [];
 	
@@ -5551,29 +5511,28 @@ window.extSubmitSpeller = function () {
 		
 		// 신버전 창 켜진 후 스크립트로 검사 실행
 		SmiEditor.Addon.openExt("https://nara-speller.co.kr/speller"
-		,	[	"window.taChekcer = setInterval(() => {"
-			,	"	const ta = document.getElementsByTagName('textarea')[0];"
-			,	"	if (ta) clearInterval(window.taChecker);"
-			,	"	else return;"
-			,	`	ta.value = ${ JSON.stringify(value) };`
-			,	"	ta.dispatchEvent(new Event('input', { bubbles: true }));"
-			,	"	setTimeout(() => {"
-			,	"		const buttons = document.getElementsByTagName('button');"
-			,	"		let btnToggle = null;"
-			,	"		let btnSubmit = null;"
-			,	"		[...buttons].forEach((button) => {"
-			,	"			if (button.getAttribute('aria-label')?.indexOf('강한') >= 0) {"
-			,	"				btnToggle = button;"
-			,	"			};"
-			,	"			if (button.innerText.indexOf('검사하기') >= 0) {"
-			,	"				btnSubmit = button;"
-			,	"			};"
-			,	"		});"
-			,	"		btnToggle?.click();"
-			,	"		setTimeout(() => { btnSubmit?.click(); }, 00);"
-			,	"	});"
-			,	"}, 100);"
-			].join("\n")
+		,	`window.taChekcer = setInterval(() => {
+				const ta = document.getElementsByTagName('textarea')[0];
+				if (ta) clearInterval(window.taChecker);
+				else return;
+				ta.value = ${ JSON.stringify(value) };
+				ta.dispatchEvent(new Event('input', { bubbles: true }));
+				setTimeout(() => {
+					const buttons = document.getElementsByTagName('button');
+					let btnToggle = null;
+					let btnSubmit = null;
+					[...buttons].forEach((button) => {
+						if (button.getAttribute('aria-label')?.indexOf('강한') >= 0) {
+							btnToggle = button;
+						};
+						if (button.innerText.indexOf('검사하기') >= 0) {
+							btnSubmit = button;
+						};
+					});
+					btnToggle?.click();
+					setTimeout(() => { btnSubmit?.click(); }, 00);
+				});
+			}, 100);`
 		);
 	}
 }

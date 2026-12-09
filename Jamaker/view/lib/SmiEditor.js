@@ -36,6 +36,7 @@ if (Smi.TypeParser[4] && Smi.TypeParser[5] && Smi.TypeParser[6]) {
 	TIDs[6] = Smi.TypeParser[5];
 	TIDs[7] = Smi.TypeParser[6];
 };
+
 window.linesToText = function(lines) {
 	const textLines = [];
 	lines.forEach((line) => {
@@ -383,12 +384,6 @@ window.SmiEditor = function(text, replace) {
 			for (let i = selectedRange[1]; i < lastSelectedRange[1]; i++) renderLines.push(i);
 			for (let i = lastSelectedRange[1]; i < selectedRange[1]; i++) renderLines.push(i);
 		}
-		cm.operation(() => {
-			renderLines.forEach((line) => {
-				//cm.addLineClass(line, "text", "custom-highlight");
-				//cm.setGutterMarker(line, "dummy-gutter", null);
-			});
-		});
 		lastSelectedRange = selectedRange;
 	});
 	
@@ -445,13 +440,14 @@ window.SmiEditor = function(text, replace) {
 		,	forward: () => { self.redo(); }
 	}
 	
-	setTimeout(() => {
-		if (SmiEditor.autoComplete && window.AutoCompleteCodeMirror) {
+	if (SmiEditor.autoComplete && window.AutoCompleteCodeMirror) {
+		// 자동완성 기능 세팅
+		setTimeout(() => {
 			editor.ac = new AutoCompleteCodeMirror(editor.cm, SmiEditor.autoComplete, () => {
 				editor.render();
 			});
-		}
-	}, 1);
+		}, 1);
+	}
 	
 	if (replace) { // 부가기능 에디터 교체 시
 		const div = document.createElement("div");
@@ -477,6 +473,7 @@ SmiEditor.cmEnter = document.createElement("span");
 
 SmiEditor.log = window.log = (msg, since=0) => {
 	if (LOG) {
+		// 최초 1회 실행 시 재정의 후 실행
 		(SmiEditor.log = window.log = (msg, since=0) => {
 			const time = new Date().getTime();
 			(window.opener ? opener.binder : window.binder)?.log(time + "\t" + msg + (since ? (": " + (time - since)) : ""));
@@ -533,7 +530,7 @@ SmiEditor.setSetting = (setting) => {
 		
 		// 설정값 초기화
 		withs.forEach((w) => {
-			const command = SmiEditor[w] = { reserved: "" /* 설정에서 건드릴 수 없는 예약 단축키 */ };
+			const command = SmiEditor[w] = { reserved: "" /* 설정에서 건드릴 수 없는 예약 단축키 기록할 자리 */ };
 			for (let j = 0; j < keys.length; j++) {
 				command[keys[j]] = " ";
 			}
@@ -598,53 +595,53 @@ SmiEditor.setSetting = (setting) => {
 			// 설정 기능 자체가 없을 때 동작
 			// TODO: 설정 만들려면 <input>이 아니라 <textarea> 써야 하나?
 			SmiEditor.contextmenu = new ContextMenu([
-				{ name: "실행 취소(&Z)"
-				, func: "SmiEditor.selected.cm.undo();"
-				, perm: "SmiEditor.selected.cm.historySize().undo > 0"
+				{ name: `실행 취소(&Z)`
+				, func: `SmiEditor.selected.cm.undo();`
+				, perm: `SmiEditor.selected.cm.historySize().undo > 0`
 				}
-			,	{ name: "다시 실행(&Y)"
-				, func: "SmiEditor.selected.cm.redo();"
-				, perm: "SmiEditor.selected.cm.historySize().redo > 0"
+			,	{ name: `다시 실행(&Y)`
+				, func: `SmiEditor.selected.cm.redo();`
+				, perm: `SmiEditor.selected.cm.historySize().redo > 0`
 				}
-			,	{ name: "" }
-			,	{ name: "잘라내기(&X)"
-				, func: "navigator.clipboard.writeText(SmiEditor.selected.cm.getSelection());"
-					+	"const cm = SmiEditor.selected.cm;"
-					+	"cm.replaceRange('', cm.getCursor('start'), cm.getCursor('end'));"
-				, perm: "(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();"
+			,	{ name: `` }
+			,	{ name: `잘라내기(&X)`
+				, func: `	navigator.clipboard.writeText(SmiEditor.selected.cm.getSelection());
+							const cm = SmiEditor.selected.cm;
+							cm.replaceRange('', cm.getCursor('start'), cm.getCursor('end'));`
+				, perm: `(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();`
 				}
-			,	{ name: "복사(&C)"
-				, func: "navigator.clipboard.writeText(SmiEditor.selected.cm.getSelection());"
-				, perm: "(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();"
+			,	{ name: `복사(&C)`
+				, func: `navigator.clipboard.writeText(SmiEditor.selected.cm.getSelection());`
+				, perm: `(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();`
 				}
-			,	{ name: "붙여넣기(&P)"
-				, func: "navigator.clipboard.readText().then((paste) => {"
-					+	"	const cursor = SmiEditor.selected.cm.getCursor();"
-					+	"	SmiEditor.selected.cm.replaceRange(paste.replaceAll('\\r\\n', '\\n'), cursor, cursor);"
-					+	"});"
-				, perm: "(async () => {"
-					+	"	if (!window.chrome?.webview && (binder?._ && (typeof binder._ != 'function'))) return true;" // 웹샘플에선 확인하지 않음
-					+	"	try {"
-					+	"		if (await navigator.clipboard.readText()?.trim().length) return true;"
-					+	"	} catch (e) { }"
-					+	"	return false;"
-					+	"})();"
+			,	{ name: `붙여넣기(&P)`
+				, func: `	navigator.clipboard.readText().then((paste) => {
+								const cursor = SmiEditor.selected.cm.getCursor();
+								SmiEditor.selected.cm.replaceRange(paste.replaceAll('\\r\\n', '\\n'), cursor, cursor);
+							});`
+				, perm: `	(async () => {
+							if (!window.chrome?.webview && (binder?._ && (typeof binder._ != 'function'))) return true; // 웹샘플에선 확인하지 않음
+							try {
+								if (await navigator.clipboard.readText()?.trim().length) return true;
+							} catch (e) { }
+								return false;
+							})();`
 				}
-			,	{ name: "삭제(&D)"
-				, func: "const cm = SmiEditor.selected.cm;"
-					+	"cm.replaceRange('', cm.getCursor('start'), cm.getCursor('end'));"
-				, perm: "(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();"
+			,	{ name: `삭제(&D)`
+				, func: `	const cm = SmiEditor.selected.cm;
+							cm.replaceRange('', cm.getCursor('start'), cm.getCursor('end'));`
+				, perm: `(() => { let cursor = SmiEditor.selected.getCursor(); return cursor[0] < cursor[1]; })();`
 				}
-			,	{ name: "" }
-			,	{ name: "찾기/바꾸기(&F)"
-				, func: "SmiEditor.Finder.open();"
+			,	{ name: `` }
+			,	{ name: `찾기/바꾸기(&F)`
+				, func: `SmiEditor.Finder.open();`
 				, perm: true
 				}
 			]);
 		}
 	}
 }
-SmiEditor.scrollShow = 1;
+SmiEditor.scrollShow = 1; // 스크롤바 보여주는 시간 설정
 
 SmiEditor.sync = {
 	insert: 1 // 싱크 입력 시 커서 이동
@@ -742,25 +739,26 @@ SmiEditor.prototype.refreshScroll = function() {
 	const scrollTop  = scrollInfo.top;
 	const scrollLeft = scrollInfo.left;
 	
+	// 스크롤이 끝에 도달했는지에 따라 모양 다르게 처리
 	if (scrollTop) {
 		wrapper.classList.remove("scrollTop");
 	} else {
-		wrapper.classList.add("scrollTop");
+		wrapper.classList.add   ("scrollTop");
 	}
 	if (wrapper.clientHeight + scrollTop < scrollInfo.height) {
 		wrapper.classList.remove("scrollBottom");
 	} else {
-		wrapper.classList.add("scrollBottom");
+		wrapper.classList.add   ("scrollBottom");
 	}
 	if (scrollLeft) {
 		wrapper.classList.remove("scrollLeft");
 	} else {
-		wrapper.classList.add("scrollLeft");
+		wrapper.classList.add   ("scrollLeft");
 	}
 	if (wrapper.clientWidth + scrollLeft < scrollInfo.width) {
 		wrapper.classList.remove("scrollRight");
 	} else {
-		wrapper.classList.add("scrollRight");
+		wrapper.classList.add   ("scrollRight");
 	}
 	
 	// 싱크 스크롤 동기화
