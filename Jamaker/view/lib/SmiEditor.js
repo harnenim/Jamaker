@@ -1186,6 +1186,9 @@ SmiEditor.cmKeydownHandler = (cm, e) => {
 			if (e.ctrlKey) { // Ctrl+Enter → <br>
 				e.preventDefault();
 				editor.insertBR();
+			} else if (e.shiftKey) { // Shift+Enter → \N (ASS 줄바꿈)
+				e.preventDefault();
+				editor.insertBR("\\N");
 			}
 			break;
 		}
@@ -1292,7 +1295,7 @@ SmiEditor.activateKeyEvent = function() {
 	
 	document.addEventListener("keydown", (e) => {
 		const editor = SmiEditor.selected;
-		const hasFocus = editor && editor.cm.hasFocus();
+		const hasFocus = editor?.cm.hasFocus();
 		
 		if (!editor || !editor.ac || editor.ac.selected < 0) { // auto complete 작동 중엔 무시
 			// 포커스가 에디터에 없는 경우에도 싱크 이동은 동작해야 함
@@ -1770,9 +1773,9 @@ SmiEditor.prototype.removeSync = function() {
 	}
 	this.remember();
 }
-SmiEditor.prototype.insertBR = function() {
+SmiEditor.prototype.insertBR = function(br="<br>") {
 	const cursor = [this.cm.getCursor("start"), this.cm.getCursor("end")];
-	this.cm.replaceRange("<br>", cursor[0], cursor[1]);
+	this.cm.replaceRange(br, cursor[0], cursor[1]);
 	this.cm.setCursor({ line: cursor[0].line, ch: cursor[0].ch + 4 });
 }
 SmiEditor.prototype.moveToSync = function(add=0) {
@@ -1947,16 +1950,17 @@ SmiEditor.prototype.render = function(range=null) {
 			}
 		}
 		
-		// 텍스트 바뀐 범위보다 앞쪽
 		const newLines = self.lines.slice(0, remainedHead);
 		const last = { sync: 0, state: null };
-		for (let i = remainedHead - 1; i >= 0; i--) {
-			if (self.lines[i].SYNC) {
-				last.sync = self.lines[i].SYNC;
-				break;
+		
+		{	// 텍스트 바뀐 범위보다 앞쪽
+			for (let i = remainedHead - 1; i >= 0; i--) {
+				if (self.lines[i].SYNC) {
+					last.sync = self.lines[i].SYNC;
+					break;
+				}
 			}
 		}
-		
 		{	// 텍스트 바뀐 범위
 			for (let i = remainedHead; i < newTextLines.length - remainedFoot; i++) {
 				newLines.push(new Line(newTextLines[i]).render(i, last));
@@ -2053,14 +2057,15 @@ SmiEditor.setHighlight = (SH, editors) => {
 		fetch(new URL(`./highlight/styles/${name}.css`, import.meta.url).href).then(async (response) => {
 			let style = await response.text();
 			// 문법 하이라이트 테마에 따른 커서 색상 추가
-			SmiEditor.highlightCss
-				= ".hljs { color: unset; }\n"
-				+ `body.hl .hold .CodeMirror-cursor { border-left-color: ${ (isDark ? "#fff" : "#000") }; }\n`
-				+ style
-				+ "body:not(.hl) .hljs { background: unset; color: unset; }\n"
-				+ `body.hl .hljs-zw { border-color: ${ (isDark ? "#fff" : "#000") }; }\n`
-				+ `body.hl .hljs-sync > span *:not(.CodeMirror-selectedtext) { opacity: ${ SH.sync } }\n`
-				+ `body.hl .CodeMirror-activeline-background { ${SmiEditor.cssActiveLine} }`;
+			SmiEditor.highlightCss = `
+				.hljs { color: unset; }
+				body.hl .hold .CodeMirror-cursor { border-left-color: ${ (isDark ? "#fff" : "#000") }; }
+				${ style }
+				body:not(.hl) .hljs { background: unset; color: unset; }
+				body.hl .hljs-zw { border-color: ${ (isDark ? "#fff" : "#000") }; }
+				body.hl .hljs-sync > span *:not(.CodeMirror-selectedtext) { opacity: ${ SH.sync } }
+				body.hl .CodeMirror-activeline-background { ${SmiEditor.cssActiveLine} }
+			`.replaceAll("\n\t\t\t\t", "\n");
 			SmiEditor.refreshHighlight(editors);
 		});
 		document.body.classList.add("hl");
@@ -2072,17 +2077,16 @@ SmiEditor.setHighlight = (SH, editors) => {
 SmiEditor.refreshHighlight = (editors) => {
 	let styleHighlight = document.getElementById("styleHighlight");
 	if (!styleHighlight) {
-		const styles = [...document.getElementsByTagName("style")];
 		styleHighlight = document.createElement("style");
 		styleHighlight.id = "styleHighlight";
-		document.head.append(styleHighlight);
 		
-		// 기존에 있던 <style> 태그들이 더 뒤에 와야 함
-		let last = styleHighlight;
-		styles.forEach((el) => {
-			last.after(el);
-			last = el;
-		});
+		// 기존에 있던 <style> 태그보다 앞에 와야 함
+		const styles = document.querySelectorAll("style:not(#styleBeforeLoad)");
+		if (styles.length) {
+			styles[0].before(styleHighlight);
+		} else {
+			document.head.append(styleHighlight);
+		}
 	}
 	styleHighlight.innerHTML = SmiEditor.highlightCss;
 	
@@ -2091,6 +2095,8 @@ SmiEditor.refreshHighlight = (editors) => {
 SmiEditor.afterRefreshHighlight = (editors) => {
 	if (!editors) return;
 	if (typeof editors == "function") {
+		// 문법 하이라이트 세팅 중에 내용이 바뀔 수 있어서
+		// 에디터 목록을 만들어서 넘기지 않고, 함수 형태로 넘기는 경우가 있음
 		editors = editors();
 	}
 	editors.forEach((editor) => {

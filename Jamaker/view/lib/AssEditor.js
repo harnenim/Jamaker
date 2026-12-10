@@ -252,9 +252,9 @@ AssEditor.Item.prototype.getText = function(start="", end="") {
 		const cols = line.split(",");
 		if (cols.length < 3) {
 			// 잘못된 입력
-			lines[i] = "Dialogue: " + [ 0, start, end, "Default", "", 0, 0, 0, "", line ].join(",");
+			lines[i] = "Dialogue: " + [      0 , start, end, "Default", "", 0, 0, 0, "", line ].join(",");
 		} else {
-			lines[i] = "Dialogue: " + [ cols[0], start, end, cols[1], "", 0, 0, 0, "", cols.slice(2).join(",") ].join(",");
+			lines[i] = "Dialogue: " + [ cols[0], start, end,  cols[1] , "", 0, 0, 0, "", cols.slice(2).join(",") ].join(",");
 		}
 	}
 	const text = lines.join("\n");

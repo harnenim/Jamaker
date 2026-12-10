@@ -257,9 +257,7 @@ ready(() => {
 		saveLast();
 	});
 	
-	SmiEditor.setHighlight(opener.setting.highlight, () => {
-		return [editor];
-	});
+	SmiEditor.setHighlight(opener.setting.highlight, [editor]);
 	
 	inputQuery.focus();
 });

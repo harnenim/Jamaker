@@ -1,4 +1,4 @@
-import "./Subtitle.Converter.js?261117";
+import "./Subtitle.Converter.js?261210";
 import "./jszip.min.js";
 import "./WinPNG.js?261112";
 
@@ -459,9 +459,7 @@ function showTargetImage(bmp) {
 	if (bmp == null) {
 		const comment = document.createElement("div");
 		comment.id = "comment";
-		comment.append("입력 이미지 없이 생성한");
-		comment.append(document.createElement("br"));
-		comment.append("이미지입니다.");
+		comment.innerHTML = "입력 이미지 없이 생성한<br>이미지입니다.");
 		ivTarget.append(comment);
 		return;
 	}
@@ -1054,49 +1052,49 @@ window.addEventListener("load", () => {
 		// 사이드바 뷰 구성
 		winPNG = document.createElement("div");
 		winPNG.id = "winPNG";
-		winPNG.innerHTML
-			=	'<div id="toggleWinPNG" class="initial"></div>'
-			+	'<div id="externalFrame"><div>↑ 이미지 길게 터치 후 복사<br />↓ URL란에 길게 터치 후 붙여넣기</div></div>'
-			+	'<form onsubmit="return parse();">'
-			+		'<fieldset>'
-			+			'<label for="inputUrl">URL:</label>'
-			+			'<input type="text" id="inputUrl" autocomplete="off" />'
-			+			'<button type="submit">열기</button>'
-			+			'<button type="button" id="btnOpenFile">파일 열기</button>'
-			+		'</fieldset>'
-			+		'<div id="ivTarget">'
-			+			'<div id="comment">이미지를 드래그하거나<br />Ctrl+V 하셔도 됩니다.</div>'
-			+		'</div>'
-			+		'<div id="introWinPNG"><a href="https://github.com/harnenim/WinPNG">[WinPNG 알아보기]</a></div>'
-			+		'<div id="areaSettingZip" title="ZIP 파일에 포함할 파일 우선순위">ZIP 포함 우선순위<br />'
-			+			'<label><input type="radio" name="priority" value="all" checked />모두</label>'
-			+			'<label><input type="radio" name="priority" value="smi" />SMI</label>'
-			+			'<label><input type="radio" name="priority" value="ass" />ASS</label>'
-			+		'</div>'
-			+		'<div id="areaSetting">'
-			+			'<label title="MPC-HC, VLC 등 smi 파일의 주석이 노출되는 플레이어를 이용하는 경우에 필요합니다."><input type="checkbox" id="cbJamaker" checked> .smi 내 Jamaker용 주석 제거</label>'
-			+			'<a href="javascript:downloadZip()">[ZIP으로 받기]</a>'
-			+		'</div>'
-			+		'<div id="areaFileList">'
-			+			'<div id="viewFileList"></div>'
-			+		'</div>'
-			+		'<dialog id="previewWindow">'
-			+			'<div id="previewSelector">'
-			+			'	<label><input type="radio" name="type" value="jmk" accesskey="z" />JMK</label>'
-			+			'	<label><input type="radio" name="type" value="smi" accesskey="s" />SMI</label>'
-			+			'	<label><input type="radio" name="type" value="ass" accesskey="a" />ASS</label>'
-			+			'</div>'
-			+			'<div id="previewContent" tabindex="0"></div>'
-			+			'<button type="button" id="btnClosePreview">×</button>'
-			+		'</dialog>'
-			+		'<div id="alertLayer">'
-			+			'<div id="alertWindow">'
-			+				'<div id="alertContent">Alert 메시지</div>'
-			+				'<button type="button" id="btnCloseAlert">확인</button>'
-			+			'</div>'
-			+		'</div>'
-			+		'<div id="winPNGprogress"><div class="spinner"></div></div>'
-			+	'</form>';
+		winPNG.innerHTML = `
+			<div id="toggleWinPNG" class="initial"></div>
+			<div id="externalFrame"><div>↑ 이미지 길게 터치 후 복사<br />↓ URL란에 길게 터치 후 붙여넣기</div></div>
+			<form onsubmit="return parse();">
+			<fieldset>
+				<label for="inputUrl">URL:</label>
+				<input type="text" id="inputUrl" autocomplete="off" />
+				<button type="submit">열기</button>
+				<button type="button" id="btnOpenFile">파일 열기</button>
+			</fieldset>
+			<div id="ivTarget">
+				<div id="comment">이미지를 드래그하거나<br />Ctrl+V 하셔도 됩니다.</div>
+			</div>
+			<div id="introWinPNG"><a href="https://github.com/harnenim/WinPNG">[WinPNG 알아보기]</a></div>
+			<div id="areaSettingZip" title="ZIP 파일에 포함할 파일 우선순위">ZIP 포함 우선순위<br />
+				<label><input type="radio" name="priority" value="all" checked />모두</label>
+				<label><input type="radio" name="priority" value="smi" />SMI</label>
+				<label><input type="radio" name="priority" value="ass" />ASS</label>
+			</div>
+			<div id="areaSetting">
+				<label title="MPC-HC, VLC 등 smi 파일의 주석이 노출되는 플레이어를 이용하는 경우에 필요합니다."><input type="checkbox" id="cbJamaker" checked> .smi 내 Jamaker용 주석 제거</label>
+				<a href="javascript:downloadZip()">[ZIP으로 받기]</a>
+			</div>
+			<div id="areaFileList">
+				<div id="viewFileList"></div>
+			</div>
+			<dialog id="previewWindow">
+				<div id="previewSelector">
+					<label><input type="radio" name="type" value="jmk" accesskey="z" />JMK</label>
+					<label><input type="radio" name="type" value="smi" accesskey="s" />SMI</label>
+					<label><input type="radio" name="type" value="ass" accesskey="a" />ASS</label>
+				</div>
+				<div id="previewContent" tabindex="0"></div>
+				<button type="button" id="btnClosePreview">×</button>
+			</dialog>
+			<div id="alertLayer">
+				<div id="alertWindow">
+					<div id="alertContent">Alert 메시지</div>
+					<button type="button" id="btnCloseAlert">확인</button>
+				</div>
+			</div>
+			<div id="winPNGprogress"><div class="spinner"></div></div>
+			</form>\n`.replaceAll("\n\t\t\t", "\n");
 		document.body.append(winPNG);
 		
 		onload();

@@ -25,9 +25,9 @@ function setSetting() {
 	if (style == null) {
 		document.head.append(style = document.createElement("style"));
 	}
-	const b = setting.defStyle.Outline / 19.2;
+	const b = (setting.defStyle.Outline / 19.2).toFixed(4);
 	const c = setting.defStyle.OutlineColour;
-	const sb = setting.defStyle.Shadow / 19.2;
+	const sb = (setting.defStyle.Shadow / 19.2).toFixed(4);
 	const sc = setting.defStyle.BackColour;
 	const blur = Math.min(b/5, 0.15);
 	
@@ -45,16 +45,17 @@ function setSetting() {
 		}
 	}
 	
-	style.innerHTML = "#viewer {\n"
-		+ `background: ${ setting.viewer.background };\n`
-		+ `font-family: "${ setting.defStyle.Fontname }";\n`
-		+ `font-weight: ${ setting.defStyle.Bold ? 'bold' : 'normal' };\n`
-		+ `font-size: ${ setting.viewer.size / 5.86 }vw;\n`
-		+ `--border-width: ${ setting.viewer.size / 58.6 }vw;\n`
-		+ `-webkit-text-stroke: ${b}vw ${c};\n` // 글자와 그림자 사이에 뜨는 공간을 채워줌 (과도하게 커지면 소용없음)
-		+ `paint-order: stroke fill;\n`
-		+ `text-shadow: ${shadows.join(", ")};`
-		+ "}";
+	style.innerHTML = `
+		#viewer {
+			background: ${     setting.viewer.background };
+			font-family: "${   setting.defStyle.Fontname }";
+			font-weight: ${    setting.defStyle.Bold ? 'bold' : 'normal' };
+			font-size: ${      setting.viewer.size / 5.86 }vw;
+			--border-width: ${ setting.viewer.size / 58.6 }vw;
+			-webkit-text-stroke: ${b}vw ${c}; /* 글자와 그림자 사이에 뜨는 공간을 채워줌 (과도하게 커지면 소용없음) */
+			paint-order: stroke fill;
+			text-shadow: ${shadows.join(", ")};
+		}\n`.replaceAll("\n\t\t", "\n");
 }
 let lines = [[],[],[]];
 let viewer = null;
@@ -88,13 +89,6 @@ function refreshTime(receiveTime, withoutTitle) {
 			document.title = `미리보기 - ${h}:${intPadding(m)}:${intPadding(s)}.${intPadding(ms, 3)}`;
 		}
 		titleTime = frameTime;
-		/*
-		// 갱신 딜레이, 팟플레이어 보정치 고려해서 25ms 일찍 출력함
-		// TODO: 일시정지를 해도 안 맞을 때가 있음. 딜레이 문제가 아닌 듯?
-		//       반프레임 빨리 출력해야 한다거나...?
-		//       아예 프레임 시간 기준으로?
-		receiveTime += 25;
-		*/
 	}
 	
 	for (let hold = 0; hold < lines.length; hold++) {

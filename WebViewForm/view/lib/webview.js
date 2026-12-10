@@ -83,23 +83,23 @@ function stringify(obj, depth=0, pad=2, isChild=false) {
 			
 			if (Array.isArray(obj)) {
 				for (let i = 0; i < obj.length; i++) {
-					str += (i == 0 ? (isChild ? "\n" + padLine + "[" : "[") : "\n" + padLine + ",");
+					str += (i == 0 ? (isChild ? `\n${ padLine }[` : "[") : `\n${ padLine },`);
 					for (let j = 1; j < pad; j++) { str += " "; }
 					str += stringify(obj[i], depth + 1, pad);
 				}
 				if (str.length > 0) {
-					str += "\n" + padLine + "]";
+					str += `\n${ padLine }]`;
 				} else {
 					str = "[]";
 				}
 			} else {
 				for (let key in obj) {
-					str += (str.length == 0 ? (isChild ? "\n" + padLine + "{" : "{") : "\n" + padLine + ",");
+					str += (str.length == 0 ? (isChild ? `\n${ padLine }{` : "{") : `\n${ padLine },`);
 					for (let j = 1; j < pad; j++) { str += " "; }
-					str += "\"" + key + "\": " + stringify(obj[key], depth + 1, pad, true);
+					str += `\"${key}\": ` + stringify(obj[key], depth + 1, pad, true);
 				}
 				if (str.length > 0) {
-					str += "\n" + padLine + "}";
+					str += `\n${ padLine }}`;
 				} else {
 					str = "{}";
 				}
@@ -182,12 +182,12 @@ ready(() => {
 	if (/Mac|iPhone|iPod|iPad/.test(navigator.userAgent)) {
 		/* Mac에서 웹샘플 실행하는 경우 */
 		const styleFont = document.createElement("style");
-		styleFont.innerHTML = ''
-			+	'@supports (font-family: -apple-system) {'
-			+	'	*, *::before, *::after {'
-			+	'		font-family: "Apple SD Gothic Neo" !important;'
-			+	'	}'
-			+	'}'
+		styleFont.innerHTML = `
+			@supports (font-family: -apple-system) {
+				*, *::before, *::after {
+					font-family: "Apple SD Gothic Neo" !important;
+				}
+			}\n`.replaceAll("\n\t\t\t", "\n");
 		document.head.append(styleFont);
 	}
 	
@@ -242,7 +242,7 @@ ready(() => {
 
 // 팝업 재정의
 window.popup = function(url, name, w=1, h=1) {
-	window.open(url, name, ["scrollbar=no", "location=no", "width=" + w, "height=" + h].join(","));
+	window.open(url, name, ["scrollbar=no", "location=no", `width=${w}`, `height=${h}`].join(","));
 }
 
 window.Progress = function() {
