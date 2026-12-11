@@ -695,6 +695,7 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 					tab.holds.forEach((hold) => {
 						hold.style.withAss = true;
 					});
+					SmiEditor.withAss = true;
 				} else {
 					// ASS 변환 비활성화 시
 					tab.area.classList.remove("ass");
@@ -702,6 +703,7 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 					tab.holds.forEach((hold) => {
 						hold.style.withAss = false;
 					});
+					SmiEditor.withAss = false;
 				}
 			}
 		}
@@ -1989,6 +1991,7 @@ SmiEditor.selectTab = function(index=-1) {
 	}
 	SmiEditor.Viewer.refresh();
 	(SmiEditor.selected = currentTab.holds[currentTab.holdIndex]).refresh();
+	SmiEditor.withAss = currentTab.withAss ? true : false;
 	
 	// 탭에 따라 홀드 여부 다를 수 있음
 	refreshPaddingBottom();

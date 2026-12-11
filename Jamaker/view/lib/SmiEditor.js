@@ -1186,7 +1186,7 @@ SmiEditor.cmKeydownHandler = (cm, e) => {
 			if (e.ctrlKey) { // Ctrl+Enter → <br>
 				e.preventDefault();
 				editor.insertBR();
-			} else if (e.shiftKey) { // Shift+Enter → \N (ASS 줄바꿈)
+			} else if (SmiEditor.withAss && e.shiftKey) { // Shift+Enter → \N (ASS 줄바꿈)
 				e.preventDefault();
 				editor.insertBR("\\N");
 			}
