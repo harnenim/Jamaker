@@ -945,18 +945,7 @@ Attr.getWidths = (attrs) => {
 	let width = 0;
 	let index = 0;
 	attrs.forEach((attr) => {
-		// TODO: 만들다 말았었나...? 이상한데...
-		/*
-		if ((index = attr.text.indexOf('\n')) >= 0) { // 중간에 줄바꿈이 있을 때
-			const sAttr = new Attr(attr);
-			sAttr.text = attr.text.substring(0, index);
-			width += sAttr.getWidth();
-			widths.push(width);
-			
-			sAttr.text = attr.text.substring(index + 1);
-			width += sAttr.getWidth();
-			*/
-		if (attr.text.indexOf('\n')) { // 중간에 줄바꿈이 있을 때
+		if (attr.text.indexOf('\n') >= 0) { // 중간에 줄바꿈이 있을 때
 			const sAttr = new Attr(attr);
 			const textLines = attr.text.split("\n");
 			sAttr.text = textLines[0];
@@ -993,21 +982,7 @@ Attr.linesFromSubtitle = (subtitle) => {
 	const lines = [line];
 	let index = 0;
 	attrs.forEach((attr) => {
-		// TODO: 여기도 세 줄 이상은 대응 안 했던 듯함
-		/*
-		if ((index = attr.text.indexOf('\n')) >= 0) {
-			// 줄바꿈 전후 분리
-			{	const sAttr = new Attr(attr);
-				sAttr.text = attr.text.substring(0, index);
-				line.push(sAttr);
-			}
-			lines.push(line = []);
-			{	const sAttr = new Attr(attr);
-				sAttr.text = attr.text.substring(index + 1);
-				line.push(sAttr);
-			}
-			*/
-		if (attr.text.indexOf('\n') >= 0) {
+		if (attr.text.indexOf('\n') >= 0) { // 중간에 줄바꿈이 있을 때
 			const textLines = attr.text.split("\n");
 			line.push(new Attr(attr, textLines[0]));
 			
@@ -1190,11 +1165,7 @@ Subtitle.optimizeSync = (time=0, fromFrameSync=false) => {
 }
 
 
-
-
-
-
-// TODO: Subtitle.Ass.js 분리?
+/******* ASS *******/
 
 window.AssEvent = Subtitle.AssEvent = function(start, end, style, text, layer=0) {
 	this.key = "Dialogue";
@@ -2733,9 +2704,7 @@ AssFile.prototype.fromSyncs = function(syncs, style) {
 }
 
 
-
-
-// TODO: Subtitle.Smi.js 분리?
+/******* SMI *******/
 
 window.Smi = Subtitle.Smi = function(start, syncType, text) {
 	this.start = start ? Math.round(start) : 0;
@@ -5793,10 +5762,7 @@ SmiFile.prototype.antiNormalize = function() {
 }
 
 
-
-
-// TODO: Subtitle.Srt.js 분리?
-// 이쪽은 Smi 의존성이 있음
+/******* SRT *******/
 
 window.Srt = Subtitle.Srt = function(start, end, text) {
 	this.start = start ? Math.round(start) : 0;
