@@ -299,6 +299,7 @@ namespace WebViewForm
         {
             InitializeComponent();
             Name = name;
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
             mainView.CoreWebView2InitializationCompleted += (s, e) => { if (e.IsSuccess) mainView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false; };
 
