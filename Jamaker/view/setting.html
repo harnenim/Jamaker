@@ -1990,6 +1990,7 @@ body {
 	color: var(--color-text);
 }
 #settingNav > a {
+	position: relative;
 	background: var(--color-tab);
 	color: var(--color-text);
 }
@@ -1999,6 +2000,16 @@ body {
 }
 #settingNav > a:hover {
 	background: var(--color-background);
+}
+#settingNav > a:after { /* border-bottom 왼쪽 가장자리 덮기 */
+	display: block;
+	content: "";
+	position: absolute;
+	top: 30px;
+	left: -1px;
+	width: 1px;
+	height: 1px;
+	background: var(--color-tabBorder);
 }
 
 #fieldWindow > fieldset:hover {

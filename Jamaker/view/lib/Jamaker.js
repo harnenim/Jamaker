@@ -1990,7 +1990,7 @@ SmiEditor.selectTab = function(index=-1) {
 		binder.setPath("");
 	}
 	SmiEditor.Viewer.refresh();
-	(SmiEditor.selected = currentTab.holds[currentTab.holdIndex]).refresh();
+	(SmiEditor.selected = currentTab.holds[currentTab.holdIndex])?.refresh();
 	SmiEditor.withAss = currentTab.withAss ? true : false;
 	
 	// 탭에 따라 홀드 여부 다를 수 있음

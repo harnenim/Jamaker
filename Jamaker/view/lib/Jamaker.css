@@ -66,12 +66,18 @@ button {
 	overflow: hidden;
 }
 .th {
+	position: relative;
 	float: left;
 	margin-top: 2px;
 	padding: 0 2px;
 	border-width: 1px;
 	border-radius: 4px 4px 0 0;
 	cursor: default;
+}
+.th:after { /* border-bottom 왼쪽 가장자리 덮기 */
+	display: block;
+	content: "";
+	position: absolute;
 }
 #tabSelector .th:first-child {
 	margin-left: -1px;
@@ -736,6 +742,9 @@ button {
 input, button, select[name=followStyle] {
 	border-color: var(--color-tabBorder);
 }
+.th:after {
+	background: var(--color-tabBorder);
+}
 
 /* 홀드/에디터 테두리 색 */
 .hold-selector,
@@ -1188,6 +1197,12 @@ body.classic-scrollbar .btn-hold-style {
 .ass-tab-selector,
 .automation-selector {
 	height: calc(var(--base-size) + 4px)
+}
+.th:after { /* border-bottom 왼쪽 가장자리 덮기 */
+	top: var(--base-size);
+	left: -1px;
+	width: 1px;
+	height: 1px;
 }
 .ass-tab-body,
 .automation-bodies {
