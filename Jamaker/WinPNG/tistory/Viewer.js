@@ -390,7 +390,7 @@ async function addFile(cont) {
 					smiA.classList.add("processing");
 					smiA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					smiA.download = smiFilename;
-					smiA.innerText = "[SMI] ";
+					smiA.innerHTML = "[<span>SMI</span>] ";
 					a.before(smiA);
 					result.toConverts.push({ type: "smi", a: a, subA: smiA, holds: holds, filename: smiFilename });
 					result.converted = true;
@@ -401,7 +401,7 @@ async function addFile(cont) {
 					assA.classList.add("processing");
 					assA.href = "javascript:vAlert('파일 생성 중입니다.')";
 					assA.download = assFilename;
-					assA.innerText = "[ASS] ";
+					assA.innerHTML = "[<span>ASS</span>] ";
 					a.before(assA);
 					result.toConverts.push({ type: "ass", a: a, subA: assA, holds: holds, filename: assFilename });
 					result.converted = true;
@@ -1046,7 +1046,7 @@ window.addEventListener("load", () => {
 	setTimeout(() => {
 		const link = document.createElement("link");
 		link.rel = "stylesheet";
-		link.href = new URL("./Viewer.css?261117", import.meta.url).href;
+		link.href = new URL("./Viewer.css?261215", import.meta.url).href;
 		document.head.append(link);
 		
 		// 사이드바 뷰 구성
