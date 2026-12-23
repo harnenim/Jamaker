@@ -958,17 +958,13 @@ SmiEditor.prototype.setStyle = function(style) {
 	area.querySelector("select[name=followStyle]").value = style.follow;
 	area.querySelector("input[name=Fontsize]").value = style.Fontsize;
 	area.querySelector("input[name=Bold]    ").checked = style.Bold;
-	{ const input = area.querySelector("input[name=SecondaryColour]"); const value = (input.value = input.nextSibling.value = style.SecondaryColour).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
-	{ const input = area.querySelector("input[name=OutlineColour]"  ); const value = (input.value = input.nextSibling.value = style.OutlineColour  ).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
-	{ const input = area.querySelector("input[name=BackColour]"     ); const value = (input.value = input.nextSibling.value = style.BackColour     ).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
-	area.querySelector("input[name=PrimaryOpacity]  ").value = style.PrimaryOpacity  ;
-	area.querySelector("input[name=PrimaryOpacity]  ").title = style.PrimaryOpacity  ;
-	area.querySelector("input[name=SecondaryOpacity]").value = style.SecondaryOpacity;
-	area.querySelector("input[name=SecondaryOpacity]").title = style.SecondaryOpacity;
-	area.querySelector("input[name=OutlineOpacity]  ").value = style.OutlineOpacity  ;
-	area.querySelector("input[name=OutlineOpacity]  ").title = style.OutlineOpacity  ;
-	area.querySelector("input[name=BackOpacity]     ").value = style.BackOpacity     ;
-	area.querySelector("input[name=BackOpacity]     ").title = style.BackOpacity     ;
+	{ const input = area.querySelector("input[name=SecondaryColour] "); const value = (input.value = input.nextSibling.value = style.SecondaryColour).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
+	{ const input = area.querySelector("input[name=OutlineColour]   "); const value = (input.value = input.nextSibling.value = style.OutlineColour  ).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
+	{ const input = area.querySelector("input[name=BackColour]      "); const value = (input.value = input.nextSibling.value = style.BackColour     ).toUpperCase(); input.nextSibling.nextSibling.value = `&H${value.substring(5,7)}${value.substring(3,5)}${value.substring(1,3)}&` }
+	{ const input = area.querySelector("input[name=PrimaryOpacity]  "); input.value = input.title = style.PrimaryOpacity  ; }
+	{ const input = area.querySelector("input[name=SecondaryOpacity]"); input.value = input.title = style.SecondaryOpacity; }
+	{ const input = area.querySelector("input[name=OutlineOpacity]  "); input.value = input.title = style.OutlineOpacity  ; }
+	{ const input = area.querySelector("input[name=BackOpacity]     "); input.value = input.title = style.BackOpacity     ; }
 	area.querySelector("input[name=ScaleX]     ").value   = style.ScaleX ;
 	area.querySelector("input[name=ScaleY]     ").value   = style.ScaleY ;
 	area.querySelector("input[name=Spacing]    ").value   = style.Spacing;
