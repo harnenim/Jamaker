@@ -839,6 +839,12 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 					hold.refreshStyle();
 					return;
 				}
+				
+				if (input = e.target.closest("textarea[name=comment]")) {
+					hold.style.comment = input.value;
+					hold.refreshStyle();
+					return;
+				}
 			});
 			styleEditor.addEventListener("change", (e) => {
 				let input = e.target.closest("select[name=followStyle]");
@@ -974,6 +980,7 @@ SmiEditor.prototype.setStyle = function(style) {
 	area.querySelector("input[name=MarginL]").value = style.MarginL;
 	area.querySelector("input[name=MarginR]").value = style.MarginR;
 	area.querySelector("input[name=MarginV]").value = style.MarginV;
+	area.querySelector("textarea[name=comment]").value = style.comment;
 	
 	area.querySelector("fieldset.hold-style-ass").querySelectorAll("input").forEach((input) => {
 		if (input.name == "output") return;

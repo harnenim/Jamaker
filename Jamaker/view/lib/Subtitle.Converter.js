@@ -1634,6 +1634,25 @@ SmiFile.holdsToText = (holds, withNormalize=true, withCombine=true, withComment=
 		//       지금은 조금 넘치더라도 필요한 분량 이상으로 포함해 저장하도록 구현 
 		let fs = [];
 		holds.forEach((hold) => {
+			let holdAssTexts = [];
+			if (hold.style.comment) {
+				const assCmTexts = hold.style.comment.replaceAll("\t", "\n").replaceAll("\n ", "").split("\n");
+				for (let j = 0; j < assCmTexts.length; j++) {
+					const assLine = assCmTexts[j].trim();
+					if (assLine == "") {
+						continue;
+					}
+					if (assLine == "END" || assLine == "X") {
+						break;
+					}
+					if (assLine == "[LAST]") {
+						holdAssTexts.push(...lastAssTexts);
+						continue;
+					}
+					holdAssTexts.push(assLine);
+				}
+			}
+			
 			let last = { index: 0, text: "" };
 			let lastAssTexts = [];
 			const smis = new SmiFile(hold.text).body;
@@ -1681,7 +1700,12 @@ SmiFile.holdsToText = (holds, withNormalize=true, withCombine=true, withComment=
 						}
 					}
 				}
-				if (assTexts.length == 0) return;
+				if (assTexts.length == 0) {
+					if (holdAssTexts.length == 0) {
+						return;
+					}
+					assTexts = holdAssTexts;
+				}
 				lastAssTexts = assTexts;
 				
 				// ASS 싱크 확장 확인
@@ -1900,6 +1924,25 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 			}
 		}
 		
+		let holdAssTexts = [];
+		if (hold.style.comment) {
+			const assCmTexts = hold.style.comment.replaceAll("\t", "\n").replaceAll("\n ", "").split("\n");
+			for (let j = 0; j < assCmTexts.length; j++) {
+				const assLine = assCmTexts[j].trim();
+				if (assLine == "") {
+					continue;
+				}
+				if (assLine == "END" || assLine == "X") {
+					break;
+				}
+				if (assLine == "[LAST]") {
+					holdAssTexts.push(...lastAssTexts);
+					continue;
+				}
+				holdAssTexts.push(assLine);
+			}
+		}
+		
 		const smis = hold.smiFile.body;
 		
 		const assComments = []; // ASS 주석에서 복원한 목록
@@ -1958,7 +2001,13 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 				}
 			}
 			if (assTexts.length) {
+				// 이후 [LAST]에 들어갈 값 기억
 				lastAssTexts = assTexts;
+				
+			} else if (holdAssTexts.length && !smi.isEmpty()) {
+				// 홀드 기본 스크립트
+				assTexts = holdAssTexts;
+				smi.skip = true;
 			}
 			
 			// ASS 주석에 [TEXT] 있을 경우 넣을 내용물 ([SMI]는 후처리 필요해서 빼둠)

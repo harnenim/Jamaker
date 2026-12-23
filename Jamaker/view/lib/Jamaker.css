@@ -463,6 +463,9 @@ input.bgr {
 .tab.ass input.bgr {
 	display: inline-block;
 }
+.hold-style-ass {
+	position: relative;
+}
 .hold-style label,
 .hold-style div.label {
 	display: inline-block;
@@ -502,6 +505,20 @@ input.bgr {
 }
 .hold-style-alignment td.arrow+td.arrow {
 	border-left: 0;
+}
+.hold-style-comment > * {
+	display: block;
+	float: left;
+}
+.hold-style-comment:after {
+	display: block;
+	content: "";
+	clear: both;
+}
+.hold-style textarea[name=comment] {
+	resize: none;
+	height: calc(20px * 3);
+	width: calc(100% - (20px * 3));
 }
 
 .hold-ass-script {
@@ -1088,10 +1105,10 @@ label, #showFps {
 	max-height: calc(var(--base-size) * 3.8 + 153px);
 }
 .tab.ass .hold .hold-style-area > form {
-	max-height: calc(var(--base-size) * 22.3 + 177px);
+	max-height: calc(var(--base-size) * 25.3 + 177px);
 }
 .tab.ass .hold.main .hold-style-area > form {
-	max-height: calc(var(--base-size) * 20.8 + 177px);
+	max-height: calc(var(--base-size) * 23.8 + 177px);
 }
 #assSplitHoldSelector {
 	top: calc(var(--base-size) * 10);
@@ -1184,6 +1201,11 @@ body.classic-scrollbar .btn-hold-style {
 .hold-style-alignment col:nth-child(3) { width: calc(var(--base-size) * 2.5); }
 .hold-style-alignment col:nth-child(5) { width: calc(var(--base-size) * 2.5); }
 .hold-style-alignment col:nth-child(6) { width: calc(var(--base-size) * 4); }
+
+.hold-style textarea[name=comment] {
+	height: calc(var(--base-size) * 3);
+	width: calc(100% - (var(--base-size) * 3));
+}
 
 .hold-ass-script {
 	top: calc(var(--base-size) * 2);
