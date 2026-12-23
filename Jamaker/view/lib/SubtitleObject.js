@@ -1794,6 +1794,7 @@ AssEvent.fromSync = function(sync, style=null) {
 	let attrs = sync.text;
 	
 	const texts = AssEvent.fromAttrs(attrs);
+	let fscxs = null;
 	
 	for (let i = 0; i < texts.length; i++) {
 		let text = texts[i];
@@ -2180,6 +2181,7 @@ AssEvent.fromSync = function(sync, style=null) {
 				 || sync.style.startsWith("메인")
 			    )
 			) {
+				let hasFurigana = (text.indexOf("\\furigana") > 0);
 				let frontTag = "";
 				let lines = text;
 				if (text.startsWith("{")) {
@@ -2196,11 +2198,31 @@ AssEvent.fromSync = function(sync, style=null) {
 				lines.forEach((line) => {
 					if (line.startsWith("{\\furigana")) return;
 					if (line.indexOf("\\furifree") > 0) return;
-					if (line.indexOf("\\fs") > 0) {
-						hasFs = true;
-					}
+					if (line.indexOf("\\fs") > 0) hasFs = true;
 				});
-				if (!hasFs) {
+				if (hasFurigana) {
+					// 대사 하나에서 furigana 스크립트 여러 개 분리된 경우
+					let count = 0;
+					lines.forEach((line, i) => {
+						if (line.indexOf("\\fscy") < 0) {
+							// 투명 줄은 넘기기
+							count++;
+							return;
+						}
+						// 후리가나용 줄에 대해서만
+						if (fscxs[count]) {
+							// 줄표 정렬 공백문자 추가해야 하는 경우
+							const index = line.lastIndexOf("{");
+							lines[i] = line.substring(0, index) + `{\\fscx${ fscxs[count] }}　` + line.substring(index);
+						}
+					});
+					text = lines.join("\\N");
+					if (frontTag) {
+						text = (frontTag + text);
+					}
+					text = text.replaceAll("}{", "");
+					
+				} else if (!hasFs) {
 					const pureLines = [];
 					let wasFurigana = false;
 					lines.forEach((line, i) => {
@@ -2237,17 +2259,21 @@ AssEvent.fromSync = function(sync, style=null) {
 							const width = line.width = Subtitle.Width.getWidth(line.text, wStyle);
 							maxWidth = Math.max(width, maxWidth);
 						});
+						fscxs = [];
 						pureLines.forEach((line) => {
+							let fscx = 0;
 							const add = (maxWidth - line.width);
 							if (add) {
+								fscx = Math.floor(add / oneWidth * 100);
 								if (line.furigana) {
 									const f = lines[line.furigana];
 									const index = f.lastIndexOf("{");
-									lines[line.furigana] = f.substring(0, index) + `{\\fscx${ Math.floor(add / oneWidth * 100) }}　{\\fscx` + f.substring(index + 1);
+									lines[line.furigana] = f.substring(0, index) + `{\\fscx${ fscx }}　{\\fscx` + f.substring(index + 1);
 								}
-								lines[line.i] += `{\\fscx${ Math.floor(add / oneWidth * 100) }}　{${
+								lines[line.i] += `{\\fscx${ fscx }}　{${
 									((line.i < lines.length - 1) ? "\\fscx" : "") }}`; // 마지막 줄이면 {}으로 끝내기
 							}
+							fscxs.push(fscx);
 						});
 						text = lines.join("\\N");
 						if (frontTag) {
