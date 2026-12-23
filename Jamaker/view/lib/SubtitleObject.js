@@ -1794,7 +1794,7 @@ AssEvent.fromSync = function(sync, style=null) {
 	let attrs = sync.text;
 	
 	const texts = AssEvent.fromAttrs(attrs);
-	let fscxs = null;
+	let fscxs = [];
 	
 	for (let i = 0; i < texts.length; i++) {
 		let text = texts[i];
@@ -2259,7 +2259,6 @@ AssEvent.fromSync = function(sync, style=null) {
 							const width = line.width = Subtitle.Width.getWidth(line.text, wStyle);
 							maxWidth = Math.max(width, maxWidth);
 						});
-						fscxs = [];
 						pureLines.forEach((line) => {
 							let fscx = 0;
 							const add = (maxWidth - line.width);
@@ -5532,7 +5531,7 @@ SmiFile.toSaveStyle = function(style, isMain=false) {
 		}
 	}
 	
-	return result.join(",");
+	return result.join(",") + (style.comment ? "\n" + style.comment : "");
 }
 SmiFile.parseStyle = function(comment) {
 	const style = JSON.parse(JSON.stringify(Subtitle.DefaultStyle));
@@ -5546,7 +5545,8 @@ SmiFile.parseStyle = function(comment) {
 		if (attr.s) style.StrikeOut = true;
 	} else {
 		// 홀드 스타일 현행 문법
-		const infoStyle = comment.split(",");
+		const lines = comment.split("\n");
+		const infoStyle = lines[0].split(",");
 		if (infoStyle.length == 5) {
 			// 기본 스타일
 			style.Fontname      = infoStyle[0];
@@ -5562,6 +5562,9 @@ SmiFile.parseStyle = function(comment) {
 				assStyle[key] = infoStyle[i];
 			});
 			SmiFile.fromAssStyle(assStyle, style);
+		}
+		if (lines.length > 1) {
+			style.comment = lines.slice(1).join("\n");
 		}
 	}
 	return style;
