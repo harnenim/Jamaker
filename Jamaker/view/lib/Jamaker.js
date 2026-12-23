@@ -980,7 +980,9 @@ SmiEditor.prototype.setStyle = function(style) {
 	area.querySelector("input[name=MarginL]").value = style.MarginL;
 	area.querySelector("input[name=MarginR]").value = style.MarginR;
 	area.querySelector("input[name=MarginV]").value = style.MarginV;
-	area.querySelector("textarea[name=comment]").value = style.comment;
+	if (style.comment) {
+		area.querySelector("textarea[name=comment]").value = style.comment;
+	}
 	
 	area.querySelector("fieldset.hold-style-ass").querySelectorAll("input").forEach((input) => {
 		if (input.name == "output") return;

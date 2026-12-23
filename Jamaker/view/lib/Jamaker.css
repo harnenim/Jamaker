@@ -779,7 +779,8 @@ body:not(.hl) .CodeMirror,
 .fr > .fhead,
 .fr > .fhead > button,
 .ass-editor .item.focus input,
-.ass-editor .item.focus textarea {
+.ass-editor .item.focus textarea,
+.hold-style-comment textarea {
 	background: var(--color-editor);
 }
 .ass-editor .item input,
@@ -790,7 +791,8 @@ body:not(.hl) .CodeMirror,
 body, input, button,
 body:not(.hl) .CodeMirror,
 .hljs.nonactive textarea,
-.tab-ass-area textarea {
+.tab-ass-area textarea,
+.hold-style-comment textarea {
 	color: var(--color-text);
 	caret-color: var(--color-text);
 }
