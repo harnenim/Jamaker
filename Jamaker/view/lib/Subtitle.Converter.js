@@ -2004,7 +2004,7 @@ SmiFile.holdsToAss = function(holds, appendParts=[], appendStyles=[], appendEven
 				// 이후 [LAST]에 들어갈 값 기억
 				lastAssTexts = assTexts;
 				
-			} else if (holdAssTexts.length && !smi.isEmpty()) {
+			} else if (!smi.skip && holdAssTexts.length && !smi.isEmpty()) {
 				// 홀드 기본 스크립트
 				assTexts = holdAssTexts;
 				smi.skip = true;
