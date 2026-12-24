@@ -1037,11 +1037,21 @@ SmiFile.textToHolds = (text) => {
 		}
 		// 홀드 스타일: header 확인
 		{	let style = null;
-			if ((lines[0] == "<!-- Style") && (lines[2] == "-->")) {
-				style = SmiFile.parseStyle(lines[1].trim());
-				text = (lines = lines.slice(3)).join("\n");
-			} else {
+			if (lines[0] == "<!-- Style") {
+				let styleEnd = 1;
+				while (styleEnd < lines.length && lines[styleEnd] != "-->") {
+					styleEnd++;
+				}
+				if (styleEnd < lines.length) {
+					style = SmiFile.parseStyle(lines.slice(1, styleEnd).join("\n"));
+					text = (lines = lines.slice(styleEnd + 1)).join("\n");
+				}
+			}
+			if (style == null) {
 				style = JSON.parse(JSON.stringify(Subtitle.DefaultStyle));
+				style.follow = "setting";
+			} else if (style.isDefault) {
+				delete style.isDefault;
 				style.follow = "setting";
 			}
 			if (output & 0b100) {
@@ -1104,7 +1114,7 @@ SmiFile.holdsToParts = (origHolds, withNormalize=true, withCombine=true, withCom
 			}
 			hold.exportName = hold.name;
 			if (hold.style) {
-				if (!hold.style.follow) {
+				if (!hold.style.follow || hold.style.comment) {
 					const style = SmiFile.toSaveStyle(hold.style);
 					if (style) {
 						text = `<!-- Style\n${style}\n-->\n` + text;

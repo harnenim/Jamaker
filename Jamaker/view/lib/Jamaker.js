@@ -758,6 +758,13 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 				input = e.target.closest("input[name=output]");
 				if (input) return;
 				
+				// ASS 변환 주석은 자체 스타일 자동 전환 예외로, 먼저 처리함
+				if (input = e.target.closest("textarea[name=comment]")) {
+					hold.style.comment = input.value;
+					hold.refreshStyle();
+					return;
+				}
+				
 				if (selectFollow.value) {
 					// 자체 스타일로 자동 전환
 					selectFollow.value = "";
@@ -836,12 +843,6 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 						input.title = value;
 					}
 					hold.style[input.name] = value;
-					hold.refreshStyle();
-					return;
-				}
-				
-				if (input = e.target.closest("textarea[name=comment]")) {
-					hold.style.comment = input.value;
 					hold.refreshStyle();
 					return;
 				}

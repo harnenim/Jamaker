@@ -5481,7 +5481,9 @@ SmiFile.fromAssStyle = function(assStyle, smiStyle=null) {
 
 SmiFile.toSaveStyle = function(style, isMain=false) {
 	if (!style) return "";
-	if (style.follow == "default") return "";
+	if (style.follow) {
+		return (style.comment ? "\n" + style.comment : "");
+	}
 	
 	const styleForSmi = ["PrimaryColour","Italic","Underline","StrikeOut"];
 	const styleForAss = SmiFile.StyleFormat;
@@ -5546,22 +5548,25 @@ SmiFile.parseStyle = function(comment) {
 	} else {
 		// 홀드 스타일 현행 문법
 		const lines = comment.split("\n");
-		const infoStyle = lines[0].split(",");
-		if (infoStyle.length == 5) {
-			// 기본 스타일
-			style.Fontname      = infoStyle[0];
-			style.PrimaryColour = infoStyle[1];
-			style.Italic    = (infoStyle[2] == 1);
-			style.Underline = (infoStyle[3] == 1);
-			style.StrikeOut = (infoStyle[4] == 1);
-			
+		if (lines[0].trim().length == 0) {
+			style.isDefault = true; // comment만 있는 경우
 		} else {
-			// ASS 변환용 스타일 포함
-			const assStyle = {};
-			SmiFile.StyleFormat.forEach((key, i) => {
-				assStyle[key] = infoStyle[i];
-			});
-			SmiFile.fromAssStyle(assStyle, style);
+			const infoStyle = lines[0].split(",");
+			if (infoStyle.length == 5) {
+				// 기본 스타일
+				style.Fontname      = infoStyle[0];
+				style.PrimaryColour = infoStyle[1];
+				style.Italic    = (infoStyle[2] == 1);
+				style.Underline = (infoStyle[3] == 1);
+				style.StrikeOut = (infoStyle[4] == 1);
+			} else {
+				// ASS 변환용 스타일 포함
+				const assStyle = {};
+				SmiFile.StyleFormat.forEach((key, i) => {
+					assStyle[key] = infoStyle[i];
+				});
+				SmiFile.fromAssStyle(assStyle, style);
+			}
 		}
 		if (lines.length > 1) {
 			style.comment = lines.slice(1).join("\n");
