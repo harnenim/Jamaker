@@ -1902,7 +1902,7 @@ SmiEditor.prototype.isSaved = function() {
 		}
 		return (this.savedName  == this.name )
 			&& (this.savedPos   == this.pos  )
-			&& (this.style.follow || (this.savedStyle == SmiFile.toSaveStyle(this.style)))
+			&& (this.savedStyle == SmiFile.toSaveStyle(this.style))
 			&& (this.saved == this.getValue());
 	}
 };
