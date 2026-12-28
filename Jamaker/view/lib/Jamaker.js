@@ -479,6 +479,8 @@ Tab.prototype.addAutomation = function(item) {
 			info의 값은 다음과 같습니다.
 			{	x: 문자열의 좌측 좌표
 			,	y: 문자열의 상단 좌표
+			,	width : 문자열의 좌우 크기
+			,	height: 문자열의 상하 크기
 			,	ks: [k/kf로 구분한 조각에 대한 배열]
 			};
 			ks 배열에 들어가는 객체의 값은 다음과 같습니다.
