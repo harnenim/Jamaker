@@ -1,4 +1,4 @@
-import "./Subtitle.Converter.js?2026";
+import "./Subtitle.Converter.js?20261229";
 import "./jszip.min.js";
 import "./WinPNG.js?261112";
 

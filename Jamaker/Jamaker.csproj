@@ -1109,4 +1109,8 @@
     <RemoveDir Directories="@(LangFoldersToDelete)" />
   </Target>
 
+  <Target Name="RemoveDuplicateCodePagesDll" AfterTargets="AfterBuild">
+    <Delete Files="$(OutputPath)System.Text.Encoding.CodePages.dll" />
+  </Target>
+
 </Project>
