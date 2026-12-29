@@ -876,6 +876,11 @@ Tab.prototype.addHold = function(info, isMain=false, asActive=true) {
 					return;
 				}
 				
+				// ASS 변환 주석은 자체 스타일 자동 전환 예외
+				if (e.target.closest("textarea[name=comment]")) {
+					return;
+				}
+				
 				if (selectFollow.value) {
 					// 자체 스타일로 자동 전환
 					selectFollow.value = "";

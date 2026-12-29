@@ -911,8 +911,13 @@ SmiFile.textToHolds = (text) => {
 			if (footer.length > 1) {
 				const commentEnd = footer[1].indexOf("\n-->");
 				if (commentEnd > 0) {
-					holds[0].style = SmiFile.parseStyle(footer[1].substring(0, commentEnd).trim());
-					holds[0].style.follow = "";
+					const style = SmiFile.parseStyle(footer[1].substring(0, commentEnd));
+					if (style.isDefault) {
+						delete style.isDefault;
+						style.follow = "setting";
+					}
+					holds[0].style = style;
+					
 					footer = footer[0] + footer[1].substring(commentEnd + 4); // 뒤에 추가로 주석 남아있을 수 있음
 				} else {
 					footer = footer[0]; // 닫는 태그 없으면 군더더기로 간주해 제거
@@ -1087,7 +1092,7 @@ SmiFile.holdsToParts = (origHolds, withNormalize=true, withCombine=true, withCom
 	if (withComment > 0) {
 		// 메인 홀드 스타일 저장
 		const hold = origHolds[0];
-		if (!hold.style.follow) {
+		if (!hold.style.follow || hold.style.comment) {
 			const style = SmiFile.toSaveStyle(hold.style, true);
 			if (style) {
 				main.footer += `\n<!-- Style\n${style}\n-->`;
