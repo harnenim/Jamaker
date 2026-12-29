@@ -26,6 +26,19 @@ namespace WebViewForm
             wv.WindowCloseRequested += (s, e) => { try { Close(); } catch { } };
             wv.Settings.AreDevToolsEnabled = showDevTools;
             wv.Settings.AreBrowserAcceleratorKeysEnabled = showDevTools;
+            mainView.KeyDown += (s, e) =>
+            {
+                // 뒤로 갈 수 없으면 Alt+Left 차단
+                if (!wv.CanGoBack)
+                {
+                    if (e.Alt && e.KeyCode == Keys.Left)
+                    {
+                        e.Handled = true;
+                        e.SuppressKeyPress = true;
+                    }
+                }
+            };
+
             wv.Settings.IsStatusBarEnabled = false;
         }
     }
